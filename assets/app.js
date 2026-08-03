@@ -12,9 +12,13 @@
 
   var G = window.XOGame;
   var S = window.XOScreens;
+  var N = window.XONet;
 
   var STORE_KEY = 'xo-arena/v1';
   var THEME_KEY = 'xo-arena/theme';
+
+  /** True once Supabase is configured AND the player is signed in. */
+  function online() { return N.enabled && !!N.user && state.mode === 'online'; }
 
   /* ---- demo room codes -------------------------------------------------- */
   var DEMO_FULL = 'FULL01';      // always answers "ห้องเต็มแล้ว"
@@ -53,8 +57,15 @@
 
     // misc
     searchFor: 0, tab: 'week', lbEmpty: false, online: '1,248',
-    toasts: []
+    toasts: [],
+
+    // online play — `mode` is 'online' against a real opponent, 'ai' otherwise
+    mode: 'ai', roomId: null, gameId: null, deadline: null,
+    ranks: null, offerAi: false
   };
+
+  var unwatch = null;      // tears down the realtime subscription
+  var forfeitAt = 0;       // when the opponent's grace period runs out
 
   var timers = {};
   var toastId = 0;
@@ -252,6 +263,15 @@
     clearTimeout(timers.ai);
     clearTimeout(timers.rematch);
     clearTimeout(timers.opponent);
+    if (nav !== 'matchmaking') clearInterval(timers.poll);
+
+    // Walking away from a room online means dropping the subscription and,
+    // if we were queueing, our place in the queue.
+    if (N.enabled && N.user) {
+      if (state.nav === 'matchmaking' && nav !== 'matchmaking') N.dequeue().catch(function () {});
+      if (['game', 'waiting'].indexOf(state.nav) >= 0 && ['game', 'waiting'].indexOf(nav) < 0) leaveRoom();
+    }
+
     state.nav = nav;
     state.thinking = false;
     if (nav !== 'game') { state.react = null; state.disconnect = false; }
@@ -259,12 +279,28 @@
     if (nav === 'otp') { state.resendIn = 45; state.otp = ''; state.otpError = false; }
     if (nav === 'join') { state.code = ''; state.joinError = ''; }
     if (nav === 'lobby') state.lbEmpty = false;
+    if (nav === 'stats') refreshHistory();
+    if (nav === 'leaderboard') refreshLeaderboard();
     render();
   }
 
   /* ======================================================================
-     Auth  (SIMULATED — a real build posts to /auth and never sees the code)
+     Auth
+     Online: Supabase mails a real 6-digit code and the browser never learns
+     what it is. Offline (SIMULATED): a local code shown in a toast.
      ====================================================================== */
+
+  function applyProfile(p) {
+    if (!p) return;
+    if (p.display_name) state.name = p.display_name;
+    if (p.avatar != null) state.avatar = p.avatar;
+    if (p.symbol_pref) state.sym = p.symbol_pref;
+    state.stats = {
+      w: p.wins || 0, l: p.losses || 0, d: p.draws || 0,
+      rating: p.rating || 1240
+    };
+    save();
+  }
 
   function submitLogin() {
     var email = (state.email || '').trim();
@@ -274,7 +310,23 @@
     }
     state.emailState = 'loading';
     render();
-    setTimeout(function () {
+
+    if (N.enabled) {
+      return N.sendOtp(email).then(function () {
+        state.emailState = 'idle';
+        state.otpTriesLeft = 3;
+        go('otp');
+        toast('ok', 'ส่งรหัส 6 หลักไปที่อีเมลแล้ว');
+      }).catch(function (e) {
+        state.emailState = 'idle';
+        render();
+        toast('error', e.message === 'over_email_send_rate_limit'
+          ? 'ขอรหัสถี่เกินไป รออีกสักครู่'
+          : 'ส่งรหัสไม่สำเร็จ ลองใหม่อีกครั้ง');
+      });
+    }
+
+    setTimeout(function () {                       // SIMULATED
       state.emailState = 'idle';
       state.expectedOtp = String(Math.floor(100000 + Math.random() * 900000));
       state.otpTriesLeft = 3;
@@ -283,19 +335,34 @@
     }, 900);
   }
 
+  function otpFailed() {
+    state.otpTriesLeft = Math.max(0, state.otpTriesLeft - 1);
+    state.otpError = true;
+    state.otp = '';
+    if (state.otpTriesLeft === 0) {
+      toast('error', 'ลองผิดครบ 3 ครั้ง ขอรหัสใหม่อีกครั้ง');
+      return go('login');
+    }
+    render();
+  }
+
   function submitOtp() {
     var code = String(state.otp || '');
     if (code.length < 6) return;
-    if (code !== state.expectedOtp) {
-      state.otpTriesLeft = Math.max(0, state.otpTriesLeft - 1);
-      state.otpError = true;
-      state.otp = '';
-      if (state.otpTriesLeft === 0) {
-        toast('error', 'ลองผิดครบ 3 ครั้ง ขอรหัสใหม่อีกครั้ง');
-        return go('login');
-      }
-      return render();
+
+    if (N.enabled) {
+      return N.verifyOtp(state.email.trim(), code).then(function () {
+        state.otpError = false;
+        state.mode = 'online';
+        return N.loadProfile();
+      }).then(function (p) {
+        applyProfile(p);
+        go(p && p.display_name ? 'lobby' : 'setup');
+        refreshHistory();
+      }).catch(otpFailed);
     }
+
+    if (code !== state.expectedOtp) return otpFailed();
     state.otpError = false;
     go(state.name ? 'lobby' : 'setup');
   }
@@ -304,18 +371,108 @@
     var name = (state.name || '').trim();
     if (!name) { toast('error', 'ตั้งชื่อที่แสดงก่อนเข้าสนาม'); return; }
     save();
+    if (online()) {
+      return N.saveProfile({ name: name, avatar: state.avatar, sym: state.sym })
+        .then(function (p) { applyProfile(p); go('lobby'); })
+        .catch(function () { toast('error', 'บันทึกโปรไฟล์ไม่สำเร็จ'); });
+    }
     go('lobby');
+  }
+
+  function refreshLeaderboard() {
+    if (!online()) { state.ranks = null; return; }
+    N.leaderboard().then(function (rows) {
+      state.ranks = (rows || []).map(function (r) {
+        return { id: r.id, display_name: r.display_name, avatar: r.avatar, rating: r.rating,
+                 me: r.id === N.user.id };
+      });
+      state.lbEmpty = state.ranks.length === 0;
+      if (state.nav === 'leaderboard') render();
+    }).catch(function () { /* fall back to the demo table */ });
+  }
+
+  function refreshHistory() {
+    if (!online()) return;
+    N.history().then(function (rows) {
+      state.history = (rows || []).map(function (h) {
+        return { r: h.result, opp: h.opponent, at: new Date(h.ended_at).getTime() };
+      });
+      restampHistory();
+      if (state.nav === 'stats') render();
+    }).catch(function () { /* history is nice-to-have */ });
   }
 
   /* ======================================================================
      Rooms  (SIMULATED — no lobby server)
      ====================================================================== */
 
+  function enterRoom(room) {
+    state.roomId = room.id;
+    state.roomCode = room.code;
+    state.turnTime = room.turn_seconds;
+    state.best = room.best_of;
+    state.isHost = room.host === N.user.id;
+    state.sym = state.isHost ? room.host_symbol : (room.host_symbol === 'X' ? 'O' : 'X');
+    state.opponentJoined = !!room.guest;
+    watchRoom(room);
+    return N.profileOf(room.host === N.user.id ? room.guest : room.host)
+      .then(function (p) {
+        if (p) { state.oppName = p.display_name || 'ผู้เล่น'; state.oppRating = p.rating; }
+      });
+  }
+
+  function watchRoom(room) {
+    if (unwatch) unwatch();
+    unwatch = N.watchRoom(room.id, {
+      onGame: function (g) { applyGame(g); },
+      onRoom: function (r) {
+        var joined = !!r.guest;
+        if (joined && !state.opponentJoined) {
+          state.opponentJoined = true;
+          N.profileOf(r.host === N.user.id ? r.guest : r.host).then(function (p) {
+            if (p) { state.oppName = p.display_name || 'ผู้เล่น'; state.oppRating = p.rating; }
+            render();
+            toast('ok', state.oppName + ' เข้าห้องแล้ว');
+          });
+        }
+      },
+      onGone: function () {
+        if (state.nav !== 'game' || state.winner) return;
+        state.disconnect = true;
+        forfeitAt = Date.now() + 30000;
+        render();
+      },
+      onBack: function () {
+        state.disconnect = false;
+        forfeitAt = 0;
+        render();
+      }
+    });
+  }
+
+  function leaveRoom() {
+    if (unwatch) { unwatch(); unwatch = null; }
+    state.roomId = null;
+    state.gameId = null;
+    state.deadline = null;
+    forfeitAt = 0;
+  }
+
   function createRoom() {
-    state.roomCode = G.roomCode();
+    if (online()) {
+      return N.createRoom({ turnSeconds: state.turnTime, bestOf: state.best, symbol: state.sym })
+        .then(function (room) {
+          state.opponentJoined = false;
+          return enterRoom(room);
+        })
+        .then(function () { go('waiting'); })
+        .catch(function () { toast('error', 'สร้างห้องไม่สำเร็จ'); });
+    }
+
+    state.roomCode = G.roomCode();                     // SIMULATED
     state.opponentJoined = false;
     go('waiting');
-    timers.opponent = setTimeout(function () {         // SIMULATED: opponent joins
+    timers.opponent = setTimeout(function () {
       if (state.nav !== 'waiting') return;
       state.opponentJoined = true;
       render();
@@ -326,6 +483,20 @@
   function submitJoin() {
     var code = String(state.code || '').toUpperCase();
     if (code.length < 6) { state.joinError = 'notfound'; return render(); }
+
+    if (online()) {
+      return N.joinRoom(code).then(function (room) {
+        state.joinError = '';
+        return enterRoom(room).then(function () { return N.currentGame(room.id); });
+      }).then(function (g) {
+        if (g && !g.winner) { applyGame(g); go('game'); }
+        else go('waiting');
+      }).catch(function (e) {
+        state.joinError = e.message === 'room_full' ? 'full' : 'notfound';
+        render();
+      });
+    }
+
     if (code === DEMO_FULL) { state.joinError = 'full'; return render(); }
     if (code === DEMO_MISS) { state.joinError = 'notfound'; return render(); }
     state.joinError = '';
@@ -336,11 +507,51 @@
 
   function startMatchmaking() {
     state.searchFor = 0;
+    state.offerAi = false;
+
+    if (online()) {
+      return N.enqueue().then(function (room) {
+        if (room) return matched(room);
+        timers.poll = setInterval(pollForMatch, 2000);  // paired by someone else?
+      }).catch(function () {
+        toast('error', 'เข้าคิวไม่สำเร็จ');
+        go('lobby');
+      });
+    }
+
     timers.match = setTimeout(function () {             // SIMULATED: opponent found
       if (state.nav !== 'matchmaking') return;
       state.roomCode = G.roomCode();
       startSeries();
     }, 2400);
+  }
+
+  function pollForMatch() {
+    if (state.nav !== 'matchmaking') return clearInterval(timers.poll);
+    N.activeRoom().then(function (room) {
+      if (room && state.nav === 'matchmaking') matched(room);
+    }).catch(function () { /* keep polling */ });
+  }
+
+  function matched(room) {
+    clearInterval(timers.poll);
+    state.me = 0; state.opp = 0; state.series = []; state.seriesOver = false;
+    return enterRoom(room)
+      .then(function () { return N.currentGame(room.id); })
+      .then(function (g) {
+        if (g) applyGame(g);
+        go('game');
+        toast('ok', 'เจอคู่แข่งแล้ว — ' + state.oppName);
+      });
+  }
+
+  /** Escape hatch: matchmaking can wait forever if nobody is online. */
+  function playAiInstead() {
+    clearInterval(timers.poll);
+    if (N.enabled && N.user) N.dequeue().catch(function () {});
+    state.mode = 'ai';
+    leaveRoom();
+    startSeries();
   }
 
   function copyRoomCode() {
@@ -371,7 +582,86 @@
      Match loop
      ====================================================================== */
 
+  /* ---- online: the server row is the single source of truth -------------- */
+
+  /** Monotonic ordering so a late event for an older game cannot rewind us. */
+  function gameSeq(g) { return g.series_no * 1000 + g.game_no; }
+
+  function applyGame(g) {
+    if (!g) return;
+    if (state.gameId && g.id !== state.gameId && gameSeq(g) < (state.gameSeq || 0)) return;
+
+    var fresh = g.id !== state.gameId;
+    var board = g.board.split('').map(function (c) { return c === '-' ? '' : c; });
+
+    if (fresh) {
+      state.drawn = {};
+      state.moves = [];
+      state.startedAt = Date.parse(g.started_at);
+      state.rematch = 'idle';
+    } else {
+      // Append whatever the server says appeared since our last snapshot.
+      for (var i = 0; i < 9; i++) {
+        if (board[i] && !state.board[i]) {
+          state.moves.push({
+            n: state.moves.length + 1, sym: board[i], cell: G.label(i),
+            at: Math.round((Date.now() - state.startedAt) / 1000)
+          });
+        }
+      }
+    }
+
+    state.gameId = g.id;
+    state.gameSeq = gameSeq(g);
+    state.board = board;
+    state.turn = g.turn;
+    state.winner = g.winner || null;
+    state.line = g.win_line || null;
+    state.resultReason = (g.end_reason === 'surrender' || g.end_reason === 'forfeit') ? 'forfeit' : null;
+    state.thinking = false;
+    state.timedOut = false;
+    state.deadline = g.turn_deadline ? Date.parse(g.turn_deadline) : null;
+    state.tick = state.deadline ? Math.max(0, Math.round((state.deadline - Date.now()) / 1000)) : 0;
+    if (state.nav !== 'game') state.nav = 'game';
+
+    if (g.winner) { state.disconnect = false; forfeitAt = 0; refreshSeries(); }
+    render();
+  }
+
+  function refreshSeries() {
+    if (!online() || !state.roomId) return;
+    N.seriesGames(state.roomId).then(function (rows) {
+      if (!rows || !rows.length) return;
+      var current = rows[rows.length - 1].series_no;
+      var me = 0, opp = 0, series = [];
+      rows.forEach(function (g) {
+        if (g.series_no !== current || !g.winner) return;
+        if (g.winner === 'draw') { series.push('D'); }
+        else if (g.winner === state.sym) { me++; series.push('W'); }
+        else { opp++; series.push('L'); }
+      });
+      var target = G.seriesTarget(state.best);
+      state.me = me; state.opp = opp; state.series = series;
+      state.seriesOver = me >= target || opp >= target || series.length >= state.best;
+      if (N.profile) applyProfile(N.profile);
+      N.loadProfile().then(applyProfile).catch(function () {});
+      render();
+    }).catch(function () { /* score display only */ });
+  }
+
+  /* ---- offline: the local engine ---------------------------------------- */
+
   function startSeries() {
+    if (online()) {
+      return N.startSeries(state.roomId)
+        .then(function (g) {
+          state.me = 0; state.opp = 0; state.series = []; state.seriesOver = false;
+          applyGame(g);
+        })
+        .catch(function (e) {
+          toast('error', e.message === 'no_opponent' ? 'ยังไม่มีคู่แข่งในห้อง' : 'เริ่มเกมไม่สำเร็จ');
+        });
+    }
     state.me = 0; state.opp = 0; state.series = []; state.seriesOver = false;
     startGame();
   }
@@ -414,6 +704,24 @@
   function play(i) {
     if (state.winner || state.thinking) return;
     if (state.turn !== state.sym || state.board[i]) return;
+
+    if (online()) {
+      if (state.deadline && Date.now() > state.deadline) return;
+      var before = state.board.slice();
+      state.board[i] = state.sym;                    // optimistic; server confirms
+      state.turn = state.sym === 'X' ? 'O' : 'X';
+      render();
+      return N.playMove(state.gameId, i).then(applyGame).catch(function (e) {
+        state.board = before;
+        state.turn = state.sym;
+        render();
+        if (e.message === 'turn_expired') toast('warn', 'หมดเวลาตานี้แล้ว');
+        else if (e.message !== 'cell_taken' && e.message !== 'not_your_turn') {
+          toast('error', 'เดินไม่สำเร็จ ลองใหม่');
+        }
+      });
+    }
+
     state.timedOut = false;
     if (place(i, state.sym)) return;
     state.turn = state.sym === 'X' ? 'O' : 'X';
@@ -505,10 +813,27 @@
 
   function surrender() {
     if (state.winner) return;
+    if (online()) {
+      return N.surrender(state.gameId).then(applyGame)
+        .catch(function () { toast('error', 'ยอมแพ้ไม่สำเร็จ'); });
+    }
     finishGame({ winner: state.sym === 'X' ? 'O' : 'X', line: null }, 'surrender');
   }
 
   function rematch() {
+    if (online()) {
+      // Whoever presses first opens the next game; the realtime INSERT pulls
+      // the other player in, so no separate accept handshake is needed.
+      state.rematch = 'pending';
+      state.rematchIn = 9;
+      render();
+      return N.nextGame(state.roomId).then(applyGame).catch(function () {
+        state.rematch = 'idle';
+        render();
+        toast('error', 'เริ่มเกมใหม่ไม่สำเร็จ');
+      });
+    }
+
     if (state.seriesOver) {                   // fresh series, no handshake needed
       startSeries();
       return;
@@ -543,6 +868,11 @@
       state.searchFor++;
       var mc = document.querySelector('[data-bind="matchclock"]');
       if (mc) mc.textContent = S.clockText(state.searchFor).padStart(5, '0');
+      // Nobody may be online. Offer the practice opponent rather than spin.
+      if (online() && state.searchFor === 12 && !state.offerAi) {
+        state.offerAi = true;
+        render();
+      }
     }
 
     if (state.nav === 'otp' && state.resendIn > 0) {
@@ -558,10 +888,45 @@
       state.rematchIn--;
     }
 
+    if (online()) return tickOnline();
+
     if (state.nav === 'game' && state.turnTime && !state.winner) {
       state.tick--;
       if (state.tick <= 0) { turnTimeout(); return; }
       patchClock();
+    }
+  }
+
+  var beats = 0, lastTimeoutClaim = 0;
+
+  /**
+   * Online, the clock belongs to the server: we render `turn_deadline` minus
+   * now, and when it runs out we *ask* the server to advance the turn rather
+   * than doing it ourselves.
+   */
+  function tickOnline() {
+    if (++beats % 10 === 0) N.heartbeat().catch(function () {});
+    if (state.nav !== 'game' || state.winner) return;
+
+    if (state.deadline) {
+      state.tick = Math.max(0, Math.round((state.deadline - Date.now()) / 1000));
+      patchClock();
+      if (state.tick <= 0 && Date.now() - lastTimeoutClaim > 3000) {
+        lastTimeoutClaim = Date.now();
+        N.claimTimeout(state.gameId).then(applyGame).catch(function () {});
+      }
+    }
+
+    if (forfeitAt) {
+      state.disconnectIn = Math.max(0, Math.round((forfeitAt - Date.now()) / 1000));
+      var dc = document.querySelector('[data-bind="dcclock"]');
+      if (dc) dc.textContent = S.clockText(state.disconnectIn).padStart(5, '0');
+      if (Date.now() > forfeitAt) {
+        forfeitAt = 0;
+        N.claimForfeit(state.gameId)
+          .then(function (g) { applyGame(g); go('forfeit'); })
+          .catch(function () { state.disconnect = false; render(); });
+      }
     }
   }
 
@@ -585,7 +950,8 @@
      ====================================================================== */
 
   var ACTIONS = {
-    'quick-match': function () { go('matchmaking'); },
+    'quick-match': function () { state.mode = N.enabled && N.user ? 'online' : 'ai'; go('matchmaking'); },
+    'play-ai': playAiInstead,
     'create-room': createRoom,
     'copy-code': copyRoomCode,
     'share-link': shareLink,
@@ -605,8 +971,10 @@
     },
     logout: function () {
       try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-      state.name = ''; state.email = ''; state.history = [];
+      leaveRoom();
+      state.name = ''; state.email = ''; state.history = []; state.ranks = null;
       state.stats = { w: 0, l: 0, d: 0, rating: 1240 };
+      if (N.enabled && N.user) N.signOut().catch(function () {});
       go('splash');
     }
   };
@@ -723,10 +1091,29 @@
     restampHistory();
 
     var room = new URLSearchParams(location.search).get('room');
-    if (room && state.name) {
-      state.code = room.toUpperCase().slice(0, 6);
+    var pendingRoom = room ? room.toUpperCase().slice(0, 6) : null;
+    if (pendingRoom && state.name) {
+      state.code = pendingRoom;
       state.nav = 'join';
     }
+
+    // Online mode boots in the background; the offline game is playable the
+    // whole time, so a slow or blocked Supabase never gates the first paint.
+    N.init().then(function (signedIn) {
+      if (!N.enabled) return;
+      state.mode = 'online';
+      if (!signedIn) { state.nav = 'splash'; return render(); }
+      return N.loadProfile().then(function (p) {
+        applyProfile(p);
+        state.nav = p && p.display_name ? (pendingRoom ? 'join' : 'lobby') : 'setup';
+        if (pendingRoom) state.code = pendingRoom;
+        render();
+        refreshHistory();
+      });
+    }).catch(function (e) {
+      console.warn('[xo] falling back to offline mode:', e.message);
+      state.mode = 'ai';
+    });
 
     document.addEventListener('click', onClick);
     document.addEventListener('submit', onSubmit);

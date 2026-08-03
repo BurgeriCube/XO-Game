@@ -710,6 +710,7 @@ input  { font: inherit; color: inherit; }
   color: var(--x);
 }
 .matchclock { margin-top: 26px; font: 500 30px/1 var(--font-mono); color: var(--text); }
+.matchhint { margin-top: 40px; font: 400 13px/1.5 var(--font-th); color: var(--text-faint); }
 .dots { margin-top: 12px; display: flex; gap: 6px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--x); animation: xoDots 1.2s infinite; }
 .dots i:nth-child(2) { animation-delay: .2s; }

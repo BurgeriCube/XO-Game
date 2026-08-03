@@ -361,9 +361,15 @@
         seg('best', [{ v: 1, label: 'Best of 1' }, { v: 3, label: 'Best of 3' }, { v: 5, label: 'Best of 5' }], s.best) +
       '</div>' +
 
-      '<button class="btn btn--primary btn--lg btn--full btn--push" data-act="start-game"' +
-        (opponentIn ? '' : ' disabled') + '>' +
-        (opponentIn ? 'เริ่มเกม' : 'รอผู้เล่นอีก 1 คน') + '</button>' +
+      // Only the room owner starts the match; the guest waits for them.
+      (function () {
+        var guest = s.isHost === false;
+        var canStart = opponentIn && !guest;
+        var label = !opponentIn ? 'รอผู้เล่นอีก 1 คน'
+          : guest ? 'รอเจ้าของห้องเริ่มเกม' : 'เริ่มเกม';
+        return '<button class="btn btn--primary btn--lg btn--full btn--push" data-act="start-game"' +
+          (canStart ? '' : ' disabled') + '>' + label + '</button>';
+      })() +
       '</div>';
   }
 
@@ -380,8 +386,12 @@
         ((s.stats && s.stats.rating) || 1240) + ' ± 80</p>' +
       '<div class="matchclock" data-bind="matchclock">' + clockText(s.searchFor || 0).padStart(5, '0') + '</div>' +
       '<div class="dots"><i></i><i></i><i></i></div>' +
-      '<button class="btn btn--outline btn--full th" style="margin-top:56px;height:52px;border-radius:17px" ' +
-        'data-act="go:lobby">ยกเลิกการค้นหา</button>' +
+      when(s.offerAi,
+        '<div class="matchhint th">ยังไม่มีคู่แข่งที่เรตใกล้กันตอนนี้</div>' +
+        '<button class="btn btn--tonal btn--full th" style="margin-top:12px;height:50px;border-radius:17px" ' +
+          'data-act="play-ai">ซ้อมกับ AI แทน</button>') +
+      '<button class="btn btn--outline btn--full th" style="margin-top:' + (s.offerAi ? '10px' : '56px') +
+        ';height:52px;border-radius:17px" data-act="go:lobby">ยกเลิกการค้นหา</button>' +
       '</div>';
   }
 
@@ -642,14 +652,19 @@
           'data-act="quick-match">เล่น Quick Match</button></div></div>';
     }
 
-    var rows = (s.tab === 'all' ? RANK_ALL : RANK_WEEK).map(function (r, i) {
-      var isMe = r[0] === '—you—';
-      var name = isMe ? (s.name || 'คุณ') : r[0];
+    // `s.ranks` is the live table when signed in; otherwise the demo data.
+    var source = s.ranks || (s.tab === 'all' ? RANK_ALL : RANK_WEEK).map(function (r) {
+      return { display_name: r[0] === '—you—' ? (s.name || 'คุณ') : r[0], rating: r[1], me: r[0] === '—you—' };
+    });
+
+    var rows = source.map(function (r, i) {
+      var isMe = r.me != null ? r.me : (r.id && r.id === s.userId);
+      var name = r.display_name || 'ผู้เล่น';
       return '<div class="' + cx('rank', isMe && 'is-me', i === 0 && 'is-first') + '">' +
         '<span class="rank__n">' + (i + 1) + '</span>' +
-        avatar(i, 'avatar--sm', name[0].toUpperCase()) +
+        avatar(r.avatar != null ? r.avatar : i, 'avatar--sm', name[0].toUpperCase()) +
         '<span class="rank__name">' + esc(name) + '</span>' +
-        '<span class="rank__pts">' + r[1] + '</span></div>';
+        '<span class="rank__pts">' + r.rating + '</span></div>';
     }).join('');
 
     return head + '<div class="ranks">' + rows + '</div></div>';

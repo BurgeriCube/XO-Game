@@ -1,18 +1,21 @@
-# แผน: deploy ขึ้น Vercel + ทำให้เล่นออนไลน์ได้จริง
+# Deploy ขึ้น Vercel + เปิดโหมดเล่นออนไลน์
+
+โค้ดฝั่งออนไลน์ **เขียนเสร็จแล้วทั้งหมด** เหลือแค่สร้าง Supabase project แล้วเสียบค่า 2 ตัว
+ถ้ายังไม่เสียบ แอปจะทำงานเหมือนเดิมทุกอย่าง (โหมดซ้อมกับ AI) ไม่พังและไม่มี error
 
 ---
 
-## ส่วนที่ 1 — Deploy ขึ้น Vercel (ทำได้เลยวันนี้)
+## ส่วนที่ 1 — Deploy ขึ้น Vercel
 
-repo นี้เป็น static site ล้วน ไม่มี build step ไม่มี dependency → deploy ได้ทันที
+repo นี้เป็น static site ล้วน ไม่มี build step ไม่มี dependency
 
 ### วิธีที่ 1: ผ่านเว็บ (แนะนำ — ได้ auto-deploy ทุก push)
 
-1. เข้า <https://vercel.com/new> → Import Git Repository → เลือก `BurgeriCube/XO-Game`
+1. <https://vercel.com/new> → Import Git Repository → `BurgeriCube/XO-Game`
 2. ตั้งค่า:
    - **Framework Preset:** Other
    - **Build Command:** เว้นว่าง
-   - **Output Directory:** `.` (root)
+   - **Output Directory:** `.`
    - **Install Command:** เว้นว่าง
 3. Deploy
 
@@ -22,212 +25,159 @@ repo นี้เป็น static site ล้วน ไม่มี build step �
 npx vercel --prod
 ```
 
-### ที่เตรียมไว้ให้แล้ว
-
-| ไฟล์ | ทำอะไร |
-|---|---|
-| `vercel.json` | `cleanUrls` (เข้า `/arena` ได้ไม่ต้องใส่ `.html`) + cache header |
-| `.vercelignore` | ไม่ deploy `.claude/`, `docs/`, `README.md` |
-
-### หลัง deploy ควรทำ
-
-- ผูก custom domain
-- เปิด Vercel Analytics (ฟรี) ถ้าอยากดู traffic
-- `assets/*` ตอนนี้ตั้ง `must-revalidate` ไว้ ถ้าอนาคตใส่ hash ในชื่อไฟล์ค่อยเปลี่ยนเป็น `immutable`
-
-**ค่าใช้จ่าย:** free tier เหลือเฟือ (static site ล้วน)
+เตรียมไว้ให้แล้ว: `vercel.json` (cleanUrls + cache header) และ `.vercelignore`
+**ค่าใช้จ่าย:** free tier เหลือเฟือ
 
 ---
 
-## ส่วนที่ 2 — ทำให้เล่นออนไลน์ได้จริง
+## ส่วนที่ 2 — เปิดโหมดออนไลน์ (4 ขั้นตอน)
 
-### ข้อจำกัดที่ต้องรู้ก่อน
+### 1. สร้าง Supabase project
 
-**Vercel serverless function ถือ WebSocket ค้างไว้ไม่ได้** (function มีอายุจำกัด)
-ดังนั้นจะเล่นเรียลไทม์ 2 คนจริง ๆ ต้องมี realtime service แยกต่างหาก — Vercel ทำหน้าที่ serve
-static site เท่านั้น
+<https://supabase.com/dashboard> → New project (เลือก region **Southeast Asia (Singapore)** จะเร็วสุดสำหรับไทย)
 
-### ต้องมี 5 อย่าง
+### 2. รัน migration
 
-| # | สิ่งที่ต้องมี | ตอนนี้เป็นอะไร |
-|---|---|---|
-| 1 | **Auth จริง** | OTP สุ่มในเครื่อง โชว์ผ่าน toast |
-| 2 | **Database** | `localStorage` — หายเมื่อเปลี่ยนเครื่อง, leaderboard เป็นข้อมูลปลอม |
-| 3 | **Realtime channel** | ไม่มี — คู่แข่งคือ AI ในเครื่อง |
-| 4 | **Authoritative server** | ไม่มี — client ตัดสินเองทั้งหมด แก้ board ผ่าน devtools ได้ |
-| 5 | **Presence** | ไม่มี — E1 (คู่แข่งหลุด) / E3 (ชนะโดยปริยาย) ทริกเกอร์เองไม่ได้ |
+เอา [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql) ไปวางใน
+**SQL Editor** แล้วกด Run
 
-ข้อ 4 สำคัญกว่าที่คิด: ถ้าปล่อยให้ client ตัดสิน ใครก็เดินซ้อนตา แก้กระดาน หรือหยุดเวลาได้
-**การเดินทุกครั้งต้องผ่านการตรวจฝั่ง server**
+หรือถ้าใช้ Supabase CLI:
 
-### เปรียบเทียบตัวเลือก
-
-| | Auth | DB | Realtime | Server logic | ฟรีพอไหม |
-|---|---|---|---|---|---|
-| **Supabase** | ✅ email OTP ในตัว | ✅ Postgres | ✅ Realtime + Presence | ✅ RPC + RLS | ✅ |
-| PartyKit / CF Durable Objects | ❌ ต่อเอง | ❌ ต่อเอง | ✅ เหมาะกับห้องเกมมาก | ✅ authoritative เต็มตัว | ✅ |
-| Pusher / Ably + Neon | ❌ | แยก | ✅ | ต้องเขียน API เอง | ✅ (จำกัด) |
-| Firebase | ✅ | ✅ | ✅ | security rules | ✅ |
-
-**แนะนำ Supabase** เพราะ:
-
-- **email OTP 6 หลักมีในตัว** ตรงกับหน้า 02/03 ที่ดีไซน์กำหนดไว้เป๊ะ ไม่ต้องดัดแปลง flow
-- ครอบทั้ง 5 ข้อในบริการเดียว ไม่ต้องต่อ 3 เจ้า
-- Postgres ให้ leaderboard/stats/history จริงด้วย SQL ธรรมดา
-- Realtime Presence ทำให้ E1/E2/E3 (หลุด, reconnect, ชนะโดยปริยาย) ใช้งานได้จริง
-- ตรรกะเกมเขียนเป็น Postgres function ได้ → **authoritative โดยไม่ต้องมี server แยก**
-
----
-
-### Schema ที่ต้องมี
-
-```sql
-create table profiles (
-  id            uuid primary key references auth.users on delete cascade,
-  display_name  text not null check (char_length(display_name) between 1 and 16),
-  avatar        smallint not null default 0,
-  symbol_pref   char(1)  not null default 'X',
-  rating        int not null default 1240,
-  wins int not null default 0,
-  losses int not null default 0,
-  draws int not null default 0
-);
-
-create table rooms (
-  id            uuid primary key default gen_random_uuid(),
-  code          char(6) unique not null,
-  host          uuid not null references profiles,
-  guest         uuid references profiles,
-  host_symbol   char(1) not null default 'X',
-  turn_seconds  int not null default 30,          -- 0 = ไม่จำกัด
-  best_of       int not null default 3,
-  status        text not null default 'waiting',  -- waiting|playing|done|abandoned
-  created_at    timestamptz default now()
-);
-
-create table games (
-  id            uuid primary key default gen_random_uuid(),
-  room_id       uuid not null references rooms on delete cascade,
-  game_no       int not null,
-  board         char(9) not null default '         ',
-  turn          char(1) not null default 'X',
-  turn_deadline timestamptz,                       -- ★ นาฬิกาอยู่ฝั่ง server
-  winner        text,                              -- 'X' | 'O' | 'draw' | null
-  win_line      smallint[],
-  end_reason    text,                              -- line|draw|surrender|forfeit|timeout
-  ended_at      timestamptz,
-  unique (room_id, game_no)
-);
-
-create table moves (
-  game_id uuid references games on delete cascade,
-  seq     int, player uuid, cell smallint, symbol char(1),
-  at      timestamptz default now(),
-  primary key (game_id, seq)
-);
-
-create table matchmaking_queue (
-  user_id   uuid primary key references profiles on delete cascade,
-  rating    int not null,
-  joined_at timestamptz default now()
-);
+```bash
+supabase link --project-ref <project-ref>
+supabase db push
 ```
 
-**RLS:** ผู้เล่นเห็นเฉพาะ `rooms`/`games` ที่ตัวเองอยู่ · `profiles` อ่านได้ทุกคนแต่แก้ได้เฉพาะของตัวเอง ·
-leaderboard เป็น view อ่านอย่างเดียว
+ไฟล์เดียวจบ: ทั้ง table, RLS, ตรรกะเกม, matchmaking, leaderboard
 
-### RPC ที่ต้องเขียน (ทั้งหมด `security definer` — ตรรกะอยู่ฝั่ง server)
+### 3. เปิด Email OTP
 
-| function | ตรวจอะไร |
-|---|---|
-| `create_room(turn_seconds, best_of, symbol)` | คืน code 6 ตัว |
-| `join_room(code)` | ไม่มีห้อง → `not_found` · มี 2 คนแล้ว → `full` |
-| `start_series(room_id)` | ต้องเป็น host และมีครบ 2 คน |
-| `play_move(game_id, cell)` | เป็นผู้เล่นในห้องจริงไหม · เกมยังไม่จบ · **ตาของสัญลักษณ์ตัวเอง** · ช่องว่างจริง · `now() <= turn_deadline` → ลงหมาก คิดผู้ชนะ สลับตา ตั้ง deadline ใหม่ |
-| `claim_timeout(game_id)` | ถ้า `now() > turn_deadline` จริง → **เสียตา** ไม่ใช่แพ้ (ตามกติกา §01) แล้วสลับตา |
-| `surrender(game_id)` | จบเกม ให้อีกฝั่งชนะ |
-| `claim_forfeit(room_id)` | คู่แข่ง `last_seen` เกิน 30 วิ → ชนะโดยปริยาย (+6 เรตติ้ง) |
-| `request_rematch / accept_rematch` | สร้าง `games` แถวใหม่ใน series เดิม |
-| `enqueue_quickmatch() / dequeue()` | จับคู่เรตติ้ง ±80 สร้างห้องให้อัตโนมัติ |
+**Authentication → Providers → Email**
 
-### Realtime
+- เปิด **Enable Email provider**
+- ปิด **Confirm email** (ใช้ OTP ไม่ใช่ magic link)
+- **Authentication → Email Templates → Magic Link** เปลี่ยน body ให้ส่งเลข 6 หลัก:
+
+  ```html
+  <h2>รหัสเข้าสู่ระบบ XO Arena</h2>
+  <p>รหัสของคุณคือ <b style="font-size:24px;letter-spacing:4px">{{ .Token }}</b></p>
+  <p>รหัสหมดอายุใน 1 ชั่วโมง</p>
+  ```
+
+  > ถ้าไม่แก้ template ผู้ใช้จะได้ลิงก์แทนเลข 6 หลัก — `{{ .Token }}` คือตัวที่ทำให้หน้า OTP ใช้ได้จริง
+
+- production ควรต่อ **Custom SMTP** (Resend / SendGrid) เพราะ SMTP ของ Supabase จำกัด 3 ฉบับ/ชั่วโมง
+
+### 4. เสียบค่าใน `assets/config.js`
 
 ```js
-const ch = supabase.channel(`room:${roomId}`)
-  .on('postgres_changes',
-      { event: 'UPDATE', schema: 'public', table: 'games', filter: `room_id=eq.${roomId}` },
-      ({ new: game }) => applyServerState(game))
-  .on('presence', { event: 'leave' }, startForfeitCountdown)   // → E1 คู่แข่งหลุด
-  .subscribe();
-
-ch.track({ user_id: me });                                     // heartbeat
+window.XO_CONFIG = {
+  supabaseUrl: 'https://xxxxxxxx.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOi...'
+};
 ```
 
-- **การเดิน** → `games.board` เปลี่ยน → broadcast ให้ทั้งสองฝั่ง
-- **คู่แข่งหลุด** → presence `leave` → เริ่มนับ 30 วิ → ครบแล้วเรียก `claim_forfeit` → E3
-- **เน็ตตัวเองหลุด** → `navigator.onLine` (ผูกไว้แล้ว) + channel reconnect → E2
+เอามาจาก **Project Settings → API**
+
+> **anon key commit ลง git ได้ปลอดภัย** — มันแค่ระบุว่าเป็น project ไหน ไม่ได้ให้สิทธิ์อะไร
+> ทุกตารางมี RLS และการเขียนทุกครั้งผ่าน `security definer` function
+
+push แล้ว Vercel deploy ใหม่อัตโนมัติ → เล่นออนไลน์ได้ทันที
+
+---
+
+## สถาปัตยกรรม
+
+```
+เบราว์เซอร์ A ─┐                    ┌─ Postgres  ← ตรรกะเกมทั้งหมดอยู่ตรงนี้
+               ├─ Supabase Realtime ┤
+เบราว์เซอร์ B ─┘                    └─ Auth (email OTP)
+
+Vercel = serve static file เท่านั้น (ถือ WebSocket ไม่ได้อยู่แล้ว)
+```
+
+### ทำไมตรรกะต้องอยู่ใน Postgres
+
+ถ้าปล่อยให้ browser ตัดสิน ใครก็เปิด devtools แล้วเดินซ้อนตา แก้กระดาน หรือหยุดเวลาได้
+`play_move()` เป็น `security definer` function ที่ตรวจครบทุกข้อก่อนลงหมาก:
+
+| ตรวจอะไร | ถ้าไม่ผ่าน |
+|---|---|
+| เป็นผู้เล่นในห้องนี้จริงไหม | `not_a_player` |
+| เกมยังไม่จบ | `game_over` |
+| **ตาของสัญลักษณ์ตัวเอง** | `not_your_turn` |
+| ช่องยังว่างจริง | `cell_taken` |
+| ยังไม่เลย `turn_deadline` | `turn_expired` |
+
+client ทำได้อย่างเดียวคือ "ขอเดินช่อง N" — ที่เหลือ server ตัดสิน
 
 ### นาฬิกา
 
-เก็บ `turn_deadline` เป็น timestamp ใน DB — client แค่นับถอยหลังจากค่านั้น (ห้ามให้ client เป็นเจ้าของเวลา)
-เมื่อถึง 0 ฝั่งไหนก็ได้เรียก `claim_timeout` แล้ว server ตรวจนาฬิกาตัวเองอีกที
-เสริมด้วย `pg_cron` ทุก 15 วิ กวาดเกมที่ค้างเกิน deadline นาน ๆ
+`games.turn_deadline` เป็น timestamp ใน DB · client แค่นับถอยหลังจากค่านั้นเพื่อแสดงผล
+พอหมดเวลา ฝั่งไหนก็ได้เรียก `claim_timeout()` แล้ว **server ตรวจนาฬิกาตัวเองอีกรอบ**
+→ ปรับนาฬิกาเครื่องตัวเองไม่ช่วยอะไร
 
----
+ตามกติกา §01: หมดเวลา = **เสียตา** ไม่ใช่แพ้
 
-### ต้องแก้อะไรในโค้ดปัจจุบันบ้าง
+### RPC ทั้งหมด
 
-ข่าวดี: **ที่แยก layer ไว้ตอนแรกคุ้มตรงนี้**
-
-| ไฟล์ | ต้องแก้ไหม |
+| function | ใช้ตอน |
 |---|---|
-| `assets/tokens.css`, `app.css`, `kit.css` | ❌ ไม่แตะเลย |
-| `assets/screens.js` | ❌ ไม่แตะเลย — เป็น pure render จาก state |
-| `assets/game.js` | ⚠️ เก็บไว้ใช้ฝั่ง client สำหรับ optimistic render (ตรรกะจริงย้ายไป SQL) |
-| `assets/app.js` | ✅ แก้ 5 จุดที่คอมเมนต์ `SIMULATED` ไว้ |
-| `assets/net.js` | ➕ ไฟล์ใหม่ — ห่อ supabase-js |
-| `assets/config.js` | ➕ ไฟล์ใหม่ — `SUPABASE_URL` + anon key (commit ได้ ปลอดภัยเพราะมี RLS) |
-| `index.html` | ✅ เพิ่ม script 2 บรรทัด |
+| `create_room` / `join_room` | สร้าง/เข้าห้องส่วนตัว |
+| `start_series` / `next_game` | เริ่มซีรีส์ / เกมถัดไป (กดฝั่งไหนก็ได้ อีกฝั่งตามมาเองผ่าน realtime) |
+| `play_move` | เดินหมาก |
+| `claim_timeout` | หมดเวลาตา |
+| `surrender` | ยอมแพ้ |
+| `claim_forfeit` | คู่แข่งหาย > 30 วิ → ชนะโดยปริยาย (+6 แทน +18) |
+| `enqueue_quickmatch` / `dequeue_quickmatch` | Quick Match จับคู่เรต ±80 |
+| `my_active_room` | poll ตอนรอคู่ |
+| `heartbeat` | บอกว่ายังอยู่ (ใช้ตัดสิน forfeit) |
+| `my_history` | 10 เกมล่าสุด |
 
-5 จุดใน `app.js` ที่ต้องเปลี่ยน:
+### Realtime
 
-```
-submitLogin()      → supabase.auth.signInWithOtp({ email })
-submitOtp()        → supabase.auth.verifyOtp({ email, token, type:'email' })
-createRoom()       → rpc('create_room')      + subscribe channel
-submitJoin()       → rpc('join_room', {code})
-startMatchmaking() → rpc('enqueue_quickmatch') + รอ event
-play(i)            → rpc('play_move', {game_id, cell})  แล้วรอ broadcast
-scheduleAi/aiTurn  → ลบทิ้ง (หรือเก็บไว้เป็นโหมด "ซ้อมกับ AI")
-```
-
-**แนะนำให้เก็บโหมด AI ไว้** เป็นตัวเลือกในหน้า Lobby — มีประโยชน์ตอนไม่มีคนออนไลน์
-และทำให้เดโมได้โดยไม่ต้องล็อกอิน
+- **การเดิน** → `games` UPDATE → broadcast ทั้งสองฝั่ง
+- **คู่แข่งเข้าห้อง** → `rooms` UPDATE
+- **คู่แข่งหลุด** → presence `leave` → นับ 30 วิ → `claim_forfeit` → หน้า E3
+- **เน็ตตัวเองหลุด** → `navigator.onLine` → banner E2
 
 ---
 
-### ประมาณเวลา
+## โครงสร้างโค้ดฝั่ง client
 
-| งาน | เวลา |
+| ไฟล์ | บทบาท |
 |---|---|
-| ตั้ง Supabase project + schema + RLS | 2–3 ชม. |
-| เขียน RPC ทั้งหมด + ทดสอบ | 3–4 ชม. |
-| `net.js` + ต่อเข้า `app.js` | 4–5 ชม. |
-| Presence / timeout / forfeit / rematch | 3 ชม. |
-| ทดสอบ 2 เครื่องจริง + แก้ edge case | 3 ชม. |
-| **รวม** | **~2 วันทำงาน** |
+| `assets/config.js` | URL + anon key (ว่าง = โหมด AI) |
+| `assets/net.js` | ห่อ supabase-js ทั้งหมด — ไฟล์เดียวที่รู้ว่ามี server |
+| `assets/app.js` | แตกเป็น 2 ทาง `online()` / offline ที่จุดเดิมที่เคยเขียน `SIMULATED` ไว้ |
+| `assets/screens.js` | **ไม่แตะเลย** — render จาก state อย่างเดียว |
+| `assets/game.js` | ยังใช้อยู่: optimistic render ฝั่ง client + คู่แข่ง AI |
+| `*.css` | **ไม่แตะเลย** |
 
-**ค่าใช้จ่าย:** Supabase free tier (500MB DB, 200 concurrent realtime) รองรับได้หลักพันเกม/เดือน
-เกินแล้วค่อยขึ้น Pro $25/เดือน
+supabase-js โหลดจาก CDN **เฉพาะตอนที่ config ไม่ว่าง** — โหมด AI ยังเป็น zero-dependency
+ถ้า CDN โดนบล็อกหรือ project ล่ม `net.init()` จะ `console.warn` แล้วถอยกลับไปโหมด AI เอง
 
 ---
 
-### ลำดับที่แนะนำ
+## โหมดซ้อมกับ AI
 
-1. Deploy static ขึ้น Vercel ก่อน — ได้ลิงก์ไว้โชว์ทันที (โหมด AI ใช้ได้เต็ม)
-2. ต่อ Supabase Auth + profiles — ให้ล็อกอินและเก็บสถิติข้ามเครื่องได้จริง
-3. ต่อ rooms + realtime — เล่นกับเพื่อนผ่านโค้ดห้อง
-4. ต่อ matchmaking + leaderboard จริง
-5. ปิดท้ายด้วย presence/forfeit edge cases
+ยังอยู่ครบ และมีประโยชน์จริง — ถ้า Quick Match หาคู่ไม่เจอภายใน 12 วินาที
+จะมีปุ่ม **"ซ้อมกับ AI แทน"** โผล่ขึ้นมาเอง ไม่ต้องรอเก้อ
 
-แต่ละขั้นมีของใช้ได้จริง ไม่ต้องรอจบทั้งหมด
+---
+
+## เทสต์ก่อนปล่อยจริง
+
+1. เปิด 2 เบราว์เซอร์คนละ profile (หรือ 1 ปกติ + 1 incognito) ล็อกอินคนละอีเมล
+2. ฝั่งหนึ่ง **สร้างห้อง** → อีกฝั่ง **เข้าร่วม** ด้วยโค้ด 6 ตัว
+3. เจ้าของห้องกด **เริ่มเกม** → เดินสลับกัน ดูว่า sync ทันทีทั้งสองฝั่ง
+4. ลองไม่เดินจนหมดเวลา → ต้อง **เสียตา** ไม่ใช่แพ้
+5. ปิดแท็บฝั่งหนึ่ง → อีกฝั่งต้องขึ้น "คู่แข่งหลุดการเชื่อมต่อ" แล้วนับถอยหลัง 30 วิ → ชนะโดยปริยาย
+6. ลองกดเดินตอนไม่ใช่ตาตัวเองผ่าน console → server ต้องปฏิเสธ (`not_your_turn`)
+
+---
+
+## ค่าใช้จ่าย
+
+Supabase free tier: 500MB DB, 200 concurrent realtime connection, 50k MAU
+รองรับได้หลักพันเกม/เดือนสบาย ๆ · เกินแล้วค่อยขึ้น Pro $25/เดือน

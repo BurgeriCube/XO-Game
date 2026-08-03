@@ -34,8 +34,13 @@ assets/
   kit.css             สไตล์เฉพาะหน้า UI kit
   game.js             กติกาเกมล้วน ๆ ไม่มี DOM — judge / aiMove / winLine / roomCode
   screens.js          renderer ของ "XO Screen" — render(state) → HTML ของหน้าจอ
-  app.js              state, routing, game loop, คู่แข่งจำลอง, persistence, desktop layout
+  app.js              state, routing, game loop, persistence, desktop layout
+  net.js              ทุกอย่างที่คุยกับ Supabase — ไฟล์เดียวที่รู้ว่ามี server
+  config.js           Supabase URL + anon key (ว่าง = โหมด AI)
   kit.js              ประกอบหน้า UI kit จาก renderer ตัวเดียวกัน
+supabase/
+  migrations/0001_init.sql   schema + RLS + ตรรกะเกมฝั่ง server ทั้งหมด
+docs/ONLINE.md        วิธี deploy Vercel + เปิดโหมดออนไลน์
 vercel.json           config สำหรับ deploy เป็น static site
 ```
 
@@ -62,22 +67,35 @@ vercel.json           config สำหรับ deploy เป็น static site
 
 ---
 
-## สิ่งที่จำลองไว้ (ยังไม่มี backend)
+## สองโหมด
 
-โปรเจกต์นี้เป็น client ล้วน ทุกจุดที่ควรเป็น socket/API ถูกจำลองไว้และคอมเมนต์ว่า `SIMULATED`
-ใน [`assets/app.js`](assets/app.js):
+แอปทำงานได้สองแบบ ขึ้นกับว่า [`assets/config.js`](assets/config.js) มีค่าหรือไม่
+
+### โหมดซ้อมกับ AI (ค่าเริ่มต้น — ไม่ต้องตั้งอะไร)
+
+เล่นได้ครบทุกหน้าจอโดยไม่ต้องมี backend ทุกจุดที่ควรเป็น socket ถูกจำลองไว้
+และคอมเมนต์ `SIMULATED` ใน [`assets/app.js`](assets/app.js)
 
 - **คู่แข่ง** — AI ในเครื่อง กลยุทธ์ ชนะ → บล็อก → กลางกระดาน → มุม → สุ่ม
   พร้อมโอกาสพลาด 12% (ตั้งใจไม่ใช้ minimax เพราะเล่นสมบูรณ์แบบแล้วผู้เล่นจะชนะไม่ได้เลย)
 - **OTP** — สุ่มรหัสในเครื่องแล้วโชว์ผ่าน toast แทนการส่งอีเมล
-- **Matchmaking** — เจอคู่แข่งหลัง 2.4 วิ
-- **ห้องส่วนตัว** — สร้างโค้ดได้จริง แต่การ join ตรวจกับ demo code แทนการยิงไป lobby server
-  - `FULL01` → สถานะ "ห้องเต็มแล้ว"
-  - `NOPE00` → สถานะ "ไม่พบห้องนี้"
-  - โค้ด 6 ตัวอื่น ๆ → เข้าห้องได้
-- **Reconnecting banner** — ผูกกับ `navigator.onLine` จริงของเบราว์เซอร์
-- **คู่แข่งหลุด + ชนะโดยปริยาย** — มีดีไซน์และ renderer ครบ ดูได้ในหน้า UI kit (E1, E3)
-  แต่จะทริกเกอร์เองไม่ได้จนกว่าจะมี realtime backend
+- **ห้องส่วนตัว** — demo code: `FULL01` → ห้องเต็ม · `NOPE00` → ไม่พบห้อง · โค้ดอื่น → เข้าได้
+- สถิติเก็บใน `localStorage`, leaderboard เป็นข้อมูลตัวอย่าง
+
+### โหมดออนไลน์จริง (ใส่ Supabase 2 บรรทัด)
+
+โค้ดเขียนเสร็จแล้ว เหลือแค่สร้าง project + รัน SQL 1 ไฟล์ + เสียบ URL/anon key
+→ ดู **[docs/ONLINE.md](docs/ONLINE.md)**
+
+- **Auth จริง** — Supabase ส่ง OTP 6 หลักทางอีเมล เบราว์เซอร์ไม่เคยรู้รหัส
+- **ตรรกะเกมอยู่ใน Postgres** — `play_move()` ตรวจตา/ช่องว่าง/เวลา ก่อนลงหมากทุกครั้ง
+  แก้กระดานผ่าน devtools ไม่ได้
+- **นาฬิกาอยู่ฝั่ง server** — `turn_deadline` เป็น timestamp ใน DB
+- **Realtime** — sync การเดินทันที + presence จับคู่แข่งหลุด → ชนะโดยปริยายจริง (E1/E3)
+- **Quick Match** — จับคู่เรตติ้ง ±80 · หาไม่เจอใน 12 วิ มีปุ่ม "ซ้อมกับ AI แทน"
+- **Leaderboard / ประวัติ** — จาก Postgres จริง ข้ามเครื่องได้
+
+ถ้า CDN โดนบล็อกหรือ Supabase ล่ม แอปจะถอยกลับไปโหมด AI ให้เอง ไม่ค้าง
 
 ---
 
