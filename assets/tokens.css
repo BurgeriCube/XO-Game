@@ -1,0 +1,192 @@
+/* ==========================================================================
+   XO ARENA — design tokens
+   Ported 1:1 from "XO Arena.dc.html" § 07 Design tokens.
+   Every colour, radius, spacing and glow used anywhere in the app lives here.
+   ========================================================================== */
+
+:root {
+  /* ---- surface ---------------------------------------------------------- */
+  --bg-deep: #06090F;
+  --bg: #0A0E1B;
+  --surface: #131A2B;
+  --surface-sunken: #101725;
+  --surface-raised: #1B2338;
+  --line: #1E2740;
+  --border: rgba(255, 255, 255, .06);
+  --border-strong: rgba(255, 255, 255, .12);
+  --hairline: rgba(255, 255, 255, .04);
+
+  /* ---- text ------------------------------------------------------------- */
+  --text: #E8ECF8;
+  --text-muted: #9FB0CE;
+  --text-dim: #7C87A6;
+  --text-faint: #4A5474;
+  --text-ghost: #2A3450;
+
+  /* ---- accents ---------------------------------------------------------- */
+  --x: #2DE2F0;
+  --x-2: #4C7DF0;
+  --x-hi: #5AEAF4;
+  --x-lo: #1FB9C6;
+  --x-ink: #06121A;          /* text colour on top of --x */
+  --o: #FF7A59;
+  --o-2: #FFB020;
+  --o-ink: #2A0F06;
+  --amber: #FFB020;
+  --win: #4ADE80;
+  --lose: #FF4D6D;
+
+  /* ---- translucent accent fills ---------------------------------------- */
+  --x-soft: rgba(45, 226, 240, .14);
+  --x-fill: rgba(45, 226, 240, .08);
+  --x-wash: rgba(45, 226, 240, .16);
+  --o-soft: rgba(255, 122, 89, .14);
+  --o-fill: rgba(255, 122, 89, .08);
+  --o-wash: rgba(255, 122, 89, .16);
+  --amber-soft: rgba(255, 176, 32, .12);
+  --win-soft: rgba(74, 222, 128, .14);
+  --lose-soft: rgba(255, 77, 109, .12);
+  --lose-fill: rgba(255, 77, 109, .08);
+
+  /* ---- rings (inset borders) ------------------------------------------- */
+  --ring: inset 0 0 0 1px rgba(255, 255, 255, .06);
+  --ring-hair: inset 0 0 0 1px rgba(255, 255, 255, .04);
+  --ring-x: inset 0 0 0 1.5px rgba(45, 226, 240, .5);
+  --ring-x-soft: inset 0 0 0 1px rgba(45, 226, 240, .16);
+  --ring-x-strong: inset 0 0 0 1.5px rgba(45, 226, 240, .6);
+  --ring-o: inset 0 0 0 1.5px rgba(255, 122, 89, .5);
+  --ring-o-strong: inset 0 0 0 1.5px rgba(255, 122, 89, .6);
+  --ring-amber: inset 0 0 0 1.5px rgba(255, 176, 32, .5);
+  --ring-lose: inset 0 0 0 1.5px rgba(255, 77, 109, .55);
+  --ring-focus: inset 0 0 0 1.5px rgba(45, 226, 240, .7), 0 0 0 4px rgba(45, 226, 240, .10);
+
+  /* ---- glow / elevation ------------------------------------------------- */
+  --glow-x: inset 0 0 0 1.5px rgba(45, 226, 240, .4), 0 0 26px rgba(45, 226, 240, .14);
+  --glow-o: inset 0 0 0 1.5px rgba(255, 122, 89, .4), 0 0 26px rgba(255, 122, 89, .14);
+  --glow-cta: 0 8px 30px rgba(45, 226, 240, .28);
+  --elev-card: none;
+  --elev-modal: 0 24px 60px rgba(0, 0, 0, .5);
+  --elev-phone: 0 40px 90px rgba(0, 0, 0, .6);
+
+  /* ---- radius ----------------------------------------------------------- */
+  --r-xs: 6px;
+  --r-sm: 11px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 32px;
+  --r-cell: 20px;
+  --r-phone: 34px;
+  --r-pill: 999px;
+
+  /* ---- spacing ---------------------------------------------------------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  /* ---- type ------------------------------------------------------------- */
+  --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-th: 'Noto Sans Thai', 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* ---- motion ----------------------------------------------------------- */
+  --ease-out: cubic-bezier(.22, .9, .3, 1);
+  --ease-spring: cubic-bezier(.4, 1.4, .5, 1);
+  --dur-mark: .22s;
+  --dur-line: .45s;
+}
+
+/* ==========================================================================
+   Light mode — § 04 "Light mode variant".
+   Accents keep their hue but drop lightness so contrast stays ≥ 4.5:1 on a
+   warm off-white ground; glows become soft shadows.
+   ========================================================================== */
+
+:root[data-theme="light"],
+[data-theme="light"] {
+  --bg-deep: #EDEFF4;
+  --bg: #F4F5F8;
+  --surface: #FFFFFF;
+  --surface-sunken: #EDEFF4;
+  --surface-raised: #E6E9F0;
+  --line: #E6E9F0;
+  --border: rgba(0, 0, 0, .06);
+  --border-strong: rgba(0, 0, 0, .12);
+  --hairline: rgba(0, 0, 0, .05);
+
+  --text: #101725;
+  --text-muted: #3E4A66;
+  --text-dim: #6B7590;
+  --text-faint: #8A93AB;
+  --text-ghost: #C3C9D6;
+
+  --x: #0B8496;
+  --x-2: #3C63D6;
+  --x-hi: #0FA9BC;
+  --x-lo: #096F7E;
+  --x-ink: #FFFFFF;
+  --o: #E25834;
+  --o-2: #C47C00;
+  --o-ink: #FFFFFF;
+  --amber: #C47C00;
+  --win: #149A5B;
+  --lose: #D8304F;
+
+  --x-soft: rgba(15, 169, 188, .12);
+  --x-fill: rgba(15, 169, 188, .08);
+  --x-wash: rgba(15, 169, 188, .16);
+  --o-soft: rgba(226, 88, 52, .12);
+  --o-fill: rgba(226, 88, 52, .07);
+  --o-wash: rgba(226, 88, 52, .14);
+  --amber-soft: rgba(196, 124, 0, .12);
+  --win-soft: rgba(20, 154, 91, .12);
+  --lose-soft: rgba(216, 48, 79, .10);
+  --lose-fill: rgba(216, 48, 79, .06);
+
+  --ring: inset 0 0 0 1px rgba(0, 0, 0, .07);
+  --ring-hair: inset 0 0 0 1px rgba(0, 0, 0, .05);
+  --ring-x: inset 0 0 0 1.5px rgba(15, 169, 188, .5);
+  --ring-x-soft: inset 0 0 0 1px rgba(15, 169, 188, .22);
+  --ring-x-strong: inset 0 0 0 1.5px rgba(15, 169, 188, .65);
+  --ring-o: inset 0 0 0 1.5px rgba(226, 88, 52, .5);
+  --ring-o-strong: inset 0 0 0 1.5px rgba(226, 88, 52, .65);
+  --ring-amber: inset 0 0 0 1.5px rgba(196, 124, 0, .5);
+  --ring-lose: inset 0 0 0 1.5px rgba(216, 48, 79, .5);
+  --ring-focus: inset 0 0 0 1.5px rgba(15, 169, 188, .7), 0 0 0 4px rgba(15, 169, 188, .12);
+
+  --glow-x: 0 0 0 1.5px rgba(15, 169, 188, .5), 0 8px 22px rgba(15, 169, 188, .14);
+  --glow-o: 0 0 0 1.5px rgba(226, 88, 52, .5), 0 8px 22px rgba(226, 88, 52, .14);
+  --glow-cta: 0 10px 26px rgba(15, 169, 188, .28);
+  --elev-card: 0 2px 10px rgba(16, 23, 37, .05);
+  --elev-modal: 0 24px 60px rgba(16, 23, 37, .18);
+  --elev-phone: 0 40px 90px rgba(16, 23, 37, .22);
+}
+
+/* ==========================================================================
+   Keyframes — § 05 "Micro-interactions".
+   ========================================================================== */
+
+@keyframes xoPulse   { 0%, 100% { opacity: .35; transform: scale(1) }   50% { opacity: .9; transform: scale(1.06) } }
+@keyframes xoSkel    { 0%, 100% { opacity: .28 }                        50% { opacity: .7 } }
+@keyframes xoRing    { 0% { transform: scale(.7); opacity: .55 }       100% { transform: scale(1.9); opacity: 0 } }
+@keyframes xoSpin    { to { transform: rotate(360deg) } }
+@keyframes xoDraw    { to { stroke-dashoffset: 0 } }
+@keyframes xoPop     { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
+@keyframes xoLine    { from { transform: translate(-50%, -50%) rotate(var(--a)) scaleX(0) } to { transform: translate(-50%, -50%) rotate(var(--a)) scaleX(1) } }
+@keyframes xoDots    { 0%, 80%, 100% { opacity: .2 } 40% { opacity: 1 } }
+@keyframes xoRise    { from { transform: translateY(10px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+@keyframes xoFloat   { from { transform: translateY(0) scale(1); opacity: 1 } to { transform: translateY(-46px) scale(1.15); opacity: 0 } }
+@keyframes xoGlow    { 0%, 100% { box-shadow: 0 0 0 0 rgba(45, 226, 240, .28) } 50% { box-shadow: 0 0 0 10px rgba(45, 226, 240, 0) } }
+@keyframes xoShake   { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-5px) } 40%, 80% { transform: translateX(5px) } }
+@keyframes xoFadeIn  { from { opacity: 0 } to { opacity: 1 } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

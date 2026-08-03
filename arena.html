@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XO Arena — UI kit v1</title>
+<meta name="description" content="ระบบดีไซน์ของ XO Arena — หน้าจอทั้งหมด, component sheet และ design tokens">
+<meta name="color-scheme" content="dark light">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0E1B'/%3E%3Cg stroke-width='7' stroke-linecap='round' fill='none'%3E%3Cline x1='30' y1='30' x2='48' y2='48' stroke='%232DE2F0'/%3E%3Cline x1='48' y1='30' x2='30' y2='48' stroke='%232DE2F0'/%3E%3Ccircle cx='62' cy='62' r='11' stroke='%23FF7A59'/%3E%3C/g%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/kit.css">
+</head>
+<body class="kit">
+
+<button class="theme-toggle th" type="button" aria-label="สลับธีมสว่าง/มืด">☀︎ Light</button>
+
+<nav class="kit-nav">
+  <a href="#proto">01 โปรโตไทป์</a>
+  <a href="#screens">02 หน้าจอ</a>
+  <a href="#desktop">03 Desktop</a>
+  <a href="#light">04 Light mode</a>
+  <a href="#micro">05 Micro-interactions</a>
+  <a href="#components">06 Components</a>
+  <a href="#tokens">07 Tokens</a>
+  <a class="kit-nav__play" href="index.html">▶ เล่นเกมจริง</a>
+</nav>
+
+<!-- ============================ HEADER ============================ -->
+<header class="kit-head">
+  <div class="kit-head__row">
+    <h1>XO <em>ARENA</em></h1>
+    <span class="kit-head__meta">UI KIT v1 · MOBILE 390×844 · DESKTOP 1440×900</span>
+  </div>
+  <p>เกม XO ออนไลน์ 2 คนแบบเรียลไทม์ — ระบบดีไซน์ dark-first, accent สองสีตัดกันชัด (cyan = X, coral = O),
+     corner radius นุ่ม และใช้ glow แทน drop shadow หนัก ทุกอย่างในหน้านี้เรนเดอร์จากโค้ดชุดเดียวกับเกมจริง
+     ดังนั้น kit กับแอปจะไม่มีวันหลุดจากกัน</p>
+  <div class="kit-chips">
+    <span class="c1" id="count-screens">—</span>
+    <span class="c2" id="count-edges">—</span>
+    <span class="c3" id="count-states">—</span>
+    <span class="c4">Component sheet + tokens + light mode</span>
+  </div>
+</header>
+
+<!-- ============================ 01 PROTOTYPE ============================ -->
+<section class="kit-section" id="proto">
+  <div class="kit-section__head">
+    <span class="kit-no">01</span>
+    <h2>โปรโตไทป์เล่นได้จริง</h2>
+  </div>
+  <p class="kit-section__lede">เริ่มเล่น → login → OTP → ตั้งโปรไฟล์ → lobby → Quick Match → กระดาน → ผลการแข่ง → ขอแก้มือ</p>
+
+  <div class="proto">
+    <div class="proto__frame">
+      <iframe src="index.html" title="XO Arena — โปรโตไทป์เล่นได้จริง" loading="lazy"></iframe>
+    </div>
+    <div class="proto__notes">
+      <div class="note">
+        <h3 class="x">ลองทำสิ่งเหล่านี้</h3>
+        <ul>
+          <li>กดเซลล์ว่างเพื่อเดิน X — เส้นวาดแบบ stroke animation</li>
+          <li>ดู progress ring ของ timer ย้ายฝั่งตามตา</li>
+          <li>ส่ง emoji reaction — ลอยขึ้นเหนือกระดาน</li>
+          <li>ชนะ/แพ้ → overlay + เส้นชนะพาดกระดานที่เบลอ</li>
+          <li>กด “เล่นเกมต่อไป” → state รอคู่แข่งตอบรับ</li>
+          <li>บนจอกว้าง ≥1180px หน้ากระดานจะสลับไป layout เดสก์ท็อปเอง</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3 class="a">สมมติฐานที่ตั้งไว้</h3>
+        <ul>
+          <li>Login แบบ OTP 6 หลัก (ไม่ใช่ magic link) เพราะเล่นบนมือถือแล้วสลับแอปน้อยกว่า</li>
+          <li>X เดินก่อนเสมอ, เจ้าของห้องเลือกสัญลักษณ์</li>
+          <li>ค่าเริ่มต้น 30 วินาทีต่อตา, Best of 3</li>
+          <li>หมดเวลา = เสียตา ไม่ใช่แพ้ทันที</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 02 SCREENS ============================ -->
+<section class="kit-section" id="screens">
+  <div class="kit-section__head">
+    <span class="kit-no">02</span>
+    <h2>หน้าจอทั้งหมด + states</h2>
+  </div>
+  <p class="kit-section__lede">Mobile 390×844 — เรียงตามลำดับ flow จริง ทุกเฟรมคือ <code class="t-mono">XOScreens.render()</code> ที่ป้อน state แบบ static</p>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<!-- ============================ 03 DESKTOP ============================ -->
+<section class="kit-section" id="desktop">
+  <div class="kit-section__head">
+    <span class="kit-no">03</span>
+    <h2>Desktop layout — 1440×900</h2>
+  </div>
+  <p class="kit-section__lede">กระดานอยู่กลาง ผู้เล่นสองฝั่งซ้าย-ขวาแทนบน-ล่าง เพิ่มคอลัมน์ประวัติการเดินและปฏิกิริยา</p>
+  <div class="desk-preview" id="desk-preview"></div>
+</section>
+
+<!-- ============================ 04 LIGHT MODE ============================ -->
+<section class="kit-section" id="light">
+  <div class="kit-section__head">
+    <span class="kit-no">04</span>
+    <h2>Light mode variant</h2>
+  </div>
+  <p class="kit-section__lede">พื้นหลัง warm off-white, accent เดิมแต่ปรับ lightness ลงเพื่อคอนทราสต์ ≥ 4.5:1 บนพื้นสว่าง, glow เปลี่ยนเป็น soft shadow — สลับด้วย token ชุดเดียว ไม่มีการ fork markup</p>
+  <div class="light-row" id="light-row" data-theme="light"></div>
+</section>
+
+<!-- ============================ 05 MICRO ============================ -->
+<section class="kit-section" id="micro">
+  <div class="kit-section__head">
+    <span class="kit-no">05</span>
+    <h2>Micro-interactions</h2>
+  </div>
+  <p class="kit-section__lede">กดปุ่มในแต่ละการ์ดเพื่อเล่นซ้ำ</p>
+
+  <div class="micro">
+    <div class="micro__card">
+      <h3>วาดสัญลักษณ์ลงเซลล์</h3>
+      <p>stroke-dashoffset 220ms · ease-out · X วาดสองเส้นเหลื่อม 160ms</p>
+      <div class="micro__stage" id="demo-draw"></div>
+      <button class="btn btn--secondary th" id="replay-draw" type="button">เล่นซ้ำ</button>
+    </div>
+
+    <div class="micro__card">
+      <h3>ไฮไลต์เส้นชนะ</h3>
+      <p>scaleX 0→1 450ms · spring · เซลล์ที่ชนะ glow พร้อมกัน</p>
+      <div class="micro__stage" id="demo-win"></div>
+      <button class="btn btn--secondary th" id="replay-win" type="button">เล่นซ้ำ</button>
+    </div>
+
+    <div class="micro__card">
+      <h3>Pulse ของ turn indicator</h3>
+      <p>1.4s ease-in-out infinite · หยุดทันทีเมื่อเปลี่ยนตา</p>
+      <div class="micro__stage" style="flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="dot dot--pulse" style="background:var(--x)"></span>
+          <span class="th" style="font:600 16px/1 var(--font-th);color:var(--x)">ตาคุณ</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;opacity:.5">
+          <span class="dot" style="background:var(--o)"></span>
+          <span class="th" style="font:600 16px/1 var(--font-th);color:var(--o)">รอคู่แข่ง</span>
+        </div>
+      </div>
+      <div class="micro__foot">loop</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 06 COMPONENTS ============================ -->
+<section class="kit-section" id="components">
+  <div class="kit-section__head">
+    <span class="kit-no">06</span>
+    <h2>Component sheet</h2>
+  </div>
+  <p class="kit-section__lede">คอลัมน์ DEFAULT คือปุ่มจริง — hover ได้เลย ส่วนอีกสามคอลัมน์บังคับ state ไว้ให้ดูเทียบกัน</p>
+
+  <div class="sheet">
+    <div class="sheet__scroll">
+      <div class="sheet__grid">
+        <span></span>
+        <span class="sheet__col">DEFAULT</span>
+        <span class="sheet__col">HOVER</span>
+        <span class="sheet__col">PRESSED</span>
+        <span class="sheet__col">DISABLED</span>
+
+        <span class="sheet__row">Primary</span>
+        <button class="btn btn--primary">เริ่มเล่น</button>
+        <button class="btn btn--primary is-hover">เริ่มเล่น</button>
+        <button class="btn btn--primary is-pressed">เริ่มเล่น</button>
+        <button class="btn btn--primary" disabled>เริ่มเล่น</button>
+
+        <span class="sheet__row">Secondary</span>
+        <button class="btn btn--secondary">ตั้งค่าห้อง</button>
+        <button class="btn btn--secondary is-hover">ตั้งค่าห้อง</button>
+        <button class="btn btn--secondary is-pressed">ตั้งค่าห้อง</button>
+        <button class="btn btn--secondary" disabled>ตั้งค่าห้อง</button>
+
+        <span class="sheet__row">Ghost</span>
+        <button class="btn btn--ghost">ข้ามขั้นตอน</button>
+        <button class="btn btn--ghost is-hover">ข้ามขั้นตอน</button>
+        <button class="btn btn--ghost is-pressed">ข้ามขั้นตอน</button>
+        <button class="btn btn--ghost" disabled>ข้ามขั้นตอน</button>
+
+        <span class="sheet__row">Danger</span>
+        <button class="btn btn--danger">ยอมแพ้</button>
+        <button class="btn btn--danger is-hover">ยอมแพ้</button>
+        <button class="btn btn--danger is-pressed">ยอมแพ้</button>
+        <button class="btn btn--danger" disabled>ยอมแพ้</button>
+      </div>
+    </div>
+
+    <div class="sheet__rule"></div>
+
+    <div class="sheet__three">
+      <div>
+        <div class="sheet__label">INPUT FIELD</div>
+        <div class="sheet__stack">
+          <div class="field"><span class="field__icon"></span>
+            <span class="t-mono" style="font-size:14px;color:var(--text-faint)">you@email.com</span></div>
+          <div class="field is-focused"><span class="field__icon"></span>
+            <span class="t-mono" style="font-size:14px">nara@</span><span class="caret"></span></div>
+          <div class="field is-error"><span class="field__icon"></span>
+            <span class="t-mono" style="font-size:14px;color:var(--lose)">nara@icube</span></div>
+          <div class="field is-disabled"><span class="field__icon"></span>
+            <span class="t-mono" style="font-size:14px;color:var(--text-ghost)">disabled</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sheet__label">AVATAR · BADGE</div>
+        <div class="sheet__inline">
+          <div class="avatar avatar--xs" style="background:linear-gradient(135deg,#2DE2F0,#4C7DF0)">N</div>
+          <div class="avatar" style="background:linear-gradient(135deg,#FF7A59,#FFB020);color:#2A0F06">K</div>
+          <div class="avatar" style="width:56px;height:56px;border-radius:19px;font-size:20px;background:linear-gradient(135deg,#A78BFA,#2DE2F0);box-shadow:0 0 0 2.5px var(--surface-sunken),0 0 0 4.5px var(--x)">◆</div>
+          <div class="avatar avatar--skeleton"></div>
+        </div>
+        <div class="sheet__inline" style="margin-top:18px">
+          <span class="badge badge--x">X</span>
+          <span class="badge badge--o">O</span>
+          <span class="badge badge--rating">RATING 1240</span>
+          <span class="badge badge--online">ONLINE</span>
+          <span class="badge badge--offline">OFFLINE</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="sheet__label">TOAST</div>
+        <div class="sheet__stack">
+          <div class="toast toast--ok"><span class="toast__dot" style="background:var(--win)"></span>
+            <span class="th">คัดลอกโค้ดห้องแล้ว</span></div>
+          <div class="toast toast--warn"><span class="spinner spinner--sm spinner--amber"></span>
+            <span class="th">กำลังเชื่อมต่อใหม่…</span></div>
+          <div class="toast toast--error"><span class="toast__dot" style="background:var(--lose)"></span>
+            <span class="th">คู่แข่งออกจากเกม</span></div>
+        </div>
+
+        <div class="sheet__label" style="margin-top:20px">MODAL</div>
+        <div class="modal modal--sm">
+          <div class="modal__title th">ออกจากเกม?</div>
+          <div class="modal__body th">จะถือว่าคุณแพ้เกมนี้</div>
+          <div class="modal__actions">
+            <button class="btn btn--outline th">ยกเลิก</button>
+            <button class="btn btn--danger th">ออก</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 07 TOKENS ============================ -->
+<section class="kit-section" id="tokens">
+  <div class="kit-section__head">
+    <span class="kit-no">07</span>
+    <h2>Design tokens</h2>
+  </div>
+  <p class="kit-section__lede">ทุกค่าอยู่ใน <code class="t-mono">assets/tokens.css</code> — light mode คือการ override ตัวแปรชุดเดิม</p>
+
+  <div class="tokens">
+    <div class="tokens__card">
+      <div class="tokens__label">COLOR</div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="tokens__card">
+      <div class="tokens__label">TYPE SCALE</div>
+      <div class="typescale">
+        <div><span style="font:700 40px/1 var(--font-ui);letter-spacing:-.03em">Display 40</span><span class="typescale__note">700 / -3%</span></div>
+        <div><span style="font:600 28px/1 var(--font-ui)">Title 28</span><span class="typescale__note">600</span></div>
+        <div><span style="font:600 20px/1 var(--font-ui)">Heading 20</span><span class="typescale__note">600</span></div>
+        <div><span style="font:500 15px/1 var(--font-ui)">Body 15</span><span class="typescale__note">400–500</span></div>
+        <div><span style="font:400 13px/1 var(--font-ui);color:var(--text-muted)">Caption 13</span><span class="typescale__note">400</span></div>
+        <div><span style="font:500 11px/1 var(--font-mono);color:var(--text-dim);letter-spacing:.08em">OVERLINE 11 MONO</span></div>
+        <div class="typescale__foot">Space Grotesk = UI · Noto Sans Thai = ภาษาไทย · JetBrains Mono = ตัวเลข, timer, โค้ดห้อง (tabular)</div>
+      </div>
+    </div>
+
+    <div class="tokens__card">
+      <div class="tokens__label">SPACING · RADIUS · GLOW</div>
+      <div class="spaces" id="spaces"></div>
+      <div class="radii" id="radii"></div>
+      <div class="glows" id="glows"></div>
+    </div>
+  </div>
+</section>
+
+<script src="assets/game.js"></script>
+<script src="assets/screens.js"></script>
+<script src="assets/kit.js"></script>
+</body>
+</html>
