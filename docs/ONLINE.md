@@ -86,10 +86,21 @@ window.XO_CONFIG = {
 };
 ```
 
-เอามาจาก **Project Settings → API**
+หาได้เร็วสุดจากปุ่ม **Connect** ด้านบน dashboard (โชว์ทั้งสองค่าพร้อมกัน) หรือแยกกัน:
 
-> **anon key commit ลง git ได้ปลอดภัย** — มันแค่ระบุว่าเป็น project ไหน ไม่ได้ให้สิทธิ์อะไร
+| ค่า | ที่อยู่ | หน้าตา |
+|---|---|---|
+| `supabaseUrl` | Project Settings → **API** → *Project URL* | `https://abcdefgh.supabase.co` |
+| `supabaseAnonKey` | Project Settings → **API Keys** | `sb_publishable_…` หรือ `eyJhbGci…` |
+
+Supabase กำลังเปลี่ยนชื่อ key — project ใหม่จะเห็นเป็น **Publishable key** (`sb_publishable_…`)
+แทน `anon public` แบบเดิม ใช้ได้ทั้งคู่ โค้ดฝั่งเราไม่ต้องแก้
+
+> **key ตัวนี้ commit ลง git ได้ปลอดภัย** — มันแค่ระบุว่าเป็น project ไหน ไม่ได้ให้สิทธิ์อะไร
 > ทุกตารางมี RLS และการเขียนทุกครั้งผ่าน `security definer` function
+>
+> ⚠️ **ห้ามใช้ `service_role` / `sb_secret_…`** — สองตัวนั้นข้าม RLS ทั้งหมด
+> ถ้าหลุดขึ้น git ใครก็อ่านและแก้ฐานข้อมูลได้ทั้งก้อน
 
 push แล้ว Vercel deploy ใหม่อัตโนมัติ → เล่นออนไลน์ได้ทันที
 
