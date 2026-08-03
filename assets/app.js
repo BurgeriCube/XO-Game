@@ -315,8 +315,9 @@
       return N.sendOtp(email).then(function () {
         state.emailState = 'idle';
         state.otpTriesLeft = 3;
+        state.linkFallback = true;
         go('otp');
-        toast('ok', 'ส่งรหัส 6 หลักไปที่อีเมลแล้ว');
+        toast('ok', 'ส่งอีเมลแล้ว — กรอกรหัส หรือกดลิงก์ในอีเมลก็ได้', 5000);
       }).catch(function (e) {
         state.emailState = 'idle';
         render();
@@ -1102,6 +1103,19 @@
     N.init().then(function (signedIn) {
       if (!N.enabled) return;
       state.mode = 'online';
+
+      // Clicking the link in the email lands back here with tokens in the URL;
+      // the SDK consumes them and reports SIGNED_IN a moment later.
+      N.onAuthChange(function (event) {
+        if (event !== 'SIGNED_IN' || ['lobby', 'game', 'waiting'].indexOf(state.nav) >= 0) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        N.loadProfile().then(function (p) {
+          applyProfile(p);
+          go(p && p.display_name ? 'lobby' : 'setup');
+          refreshHistory();
+        });
+      });
+
       if (!signedIn) { state.nav = 'splash'; return render(); }
       return N.loadProfile().then(function (p) {
         applyProfile(p);

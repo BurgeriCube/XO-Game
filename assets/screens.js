@@ -181,6 +181,9 @@
           'maxlength="6" pattern="[0-9]*" aria-label="รหัสยืนยัน 6 หลัก" value="' + esc(value) + '">' +
       '</div>' +
       when(err, '<p class="error th">รหัสไม่ถูกต้อง เหลืออีก ' + (s.otpTriesLeft == null ? 2 : s.otpTriesLeft) + ' ครั้ง</p>') +
+      when(s.linkFallback,
+        '<p class="hint th" style="margin-top:16px">ถ้าอีเมลส่งมาเป็นลิงก์แทนตัวเลข ' +
+        'กดลิงก์นั้นได้เลย ระบบจะพากลับมาเข้าสู่ระบบให้เอง</p>') +
       '<div class="resend th"><span>ยังไม่ได้รับรหัส?</span>' +
         (s.resendIn > 0
           ? '<span style="color:var(--text-faint)">ส่งใหม่ใน</span><b class="t-mono">' + clockText(s.resendIn).padStart(5, '0') + '</b>'

@@ -69,10 +69,29 @@
 
   /* ---- auth ------------------------------------------------------------- */
 
+  /**
+   * Fires on sign-in/sign-out, including the one that happens when the user
+   * arrives back from clicking the link in the email. supabase-js parses the
+   * tokens out of the URL itself; we just need to hear about it.
+   */
+  net.onAuthChange = function (cb) {
+    if (!net.client) return;
+    net.client.auth.onAuthStateChange(function (event, session) {
+      net.user = session ? session.user : null;
+      cb(event, net.user);
+    });
+  };
+
   net.sendOtp = function (email) {
     return net.client.auth.signInWithOtp({
       email: email,
-      options: { shouldCreateUser: true }
+      options: {
+        shouldCreateUser: true,
+        // Used only when the email carries a link rather than a code — which
+        // is what Supabase's built-in SMTP sends, since its default templates
+        // cannot be edited without custom SMTP.
+        emailRedirectTo: location.origin + location.pathname
+      }
     }).then(unwrap);
   };
 
