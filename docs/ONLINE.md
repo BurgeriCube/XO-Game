@@ -56,7 +56,11 @@ supabase db push
 
 - เปิด **Enable Email provider**
 - ปิด **Confirm email** (ใช้ OTP ไม่ใช่ magic link)
-- **Authentication → Email Templates → Magic Link** เปลี่ยน body ให้ส่งเลข 6 หลัก:
+- **Email OTP length: `6`** ← ค่าเริ่มต้นของ Supabase คือ **8** ต้องแก้
+  ไม่งั้นรหัสที่ส่งไปจะยาวกว่าช่องกรอกทั้ง 6 ช่องในหน้า 03 OTP
+- Email OTP expiration `3600` ใช้ค่าเริ่มต้นได้
+
+**Authentication → Emails → Magic Link** เปลี่ยน body ให้ส่งเลข 6 หลัก:
 
   ```html
   <h2>รหัสเข้าสู่ระบบ XO Arena</h2>
