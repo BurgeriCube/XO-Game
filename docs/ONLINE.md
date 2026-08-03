@@ -52,25 +52,30 @@ supabase db push
 
 ### 3. เปิด Email OTP
 
-**Authentication → Providers → Email**
+**Authentication → Sign In / Providers → Email**
 
 - เปิด **Enable Email provider**
-- ปิด **Confirm email** (ใช้ OTP ไม่ใช่ magic link)
 - **Email OTP length: `6`** ← ค่าเริ่มต้นของ Supabase คือ **8** ต้องแก้
   ไม่งั้นรหัสที่ส่งไปจะยาวกว่าช่องกรอกทั้ง 6 ช่องในหน้า 03 OTP
 - Email OTP expiration `3600` ใช้ค่าเริ่มต้นได้
 
-**Authentication → Emails → Magic Link** เปลี่ยน body ให้ส่งเลข 6 หลัก:
+> dashboard เวอร์ชันใหม่ไม่มี toggle **Confirm email** ในหน้านี้แล้ว และไม่ต้องไปตามหา —
+> สิ่งที่ตัดสินว่าผู้ใช้ได้ "เลข 6 หลัก" หรือ "ลิงก์" คือ **template** ไม่ใช่ toggle
 
-  ```html
-  <h2>รหัสเข้าสู่ระบบ XO Arena</h2>
-  <p>รหัสของคุณคือ <b style="font-size:24px;letter-spacing:4px">{{ .Token }}</b></p>
-  <p>รหัสหมดอายุใน 1 ชั่วโมง</p>
-  ```
+**Authentication → Emails** — แก้ **ทั้งสอง** template ให้เหมือนกัน:
+**Magic Link** (ผู้ใช้เดิมล็อกอิน) และ **Confirm signup** (ผู้ใช้สมัครใหม่)
 
-  > ถ้าไม่แก้ template ผู้ใช้จะได้ลิงก์แทนเลข 6 หลัก — `{{ .Token }}` คือตัวที่ทำให้หน้า OTP ใช้ได้จริง
+```html
+<h2>รหัสเข้าสู่ระบบ XO Arena</h2>
+<p>รหัสของคุณคือ <b style="font-size:24px;letter-spacing:4px">{{ .Token }}</b></p>
+<p>รหัสหมดอายุใน 1 ชั่วโมง ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร</p>
+```
 
-- production ควรต่อ **Custom SMTP** (Resend / SendGrid) เพราะ SMTP ของ Supabase จำกัด 3 ฉบับ/ชั่วโมง
+`{{ .Token }}` คือตัวแปรที่แทนเลข OTP — ถ้าไม่ใส่ ผู้ใช้จะได้ลิงก์ซึ่งกรอกในหน้า 03 ไม่ได้
+แก้ทั้งสอง template เพราะ Supabase เลือกใช้คนละอันระหว่างสมัครใหม่กับล็อกอินเดิม
+
+production ควรต่อ **Custom SMTP** (Resend / SendGrid) เพราะ SMTP ในตัวของ Supabase
+จำกัดไม่กี่ฉบับต่อชั่วโมง — ใช้เทสต์ได้ แต่เปิดจริงไม่พอ
 
 ### 4. เสียบค่าใน `assets/config.js`
 
