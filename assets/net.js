@@ -34,17 +34,27 @@
     });
   }
 
-  /** Unwrap a PostgREST reply, turning the RAISE message into a plain Error. */
+  /**
+   * Normalise a Supabase error into a single machine-readable string.
+   *
+   * The two sources disagree about where that string lives:
+   *   · our SQL functions `raise exception 'room_full'` — PostgREST reports
+   *     code P0001 and puts the useful part in `message`
+   *   · GoTrue reports code `over_email_send_rate_limit` and puts prose in
+   *     `message` ("email rate limit exceeded")
+   * So: trust `code` unless it is the generic Postgres raise.
+   */
   function unwrap(res) {
-    if (res.error) {
-      var raw = res.error.message || 'request_failed';
-      // Postgres sends `raise exception 'room_full'` back verbatim in message.
-      var code = (raw.match(/[a-z_]+$/) || [raw])[0];
-      var err = new Error(code);
-      err.detail = raw;
-      throw err;
-    }
-    return res.data;
+    if (!res.error) return res.data;
+
+    var raw = res.error.message || 'request_failed';
+    var code = res.error.code;
+    var name = (!code || code === 'P0001') ? raw.trim() : code;
+
+    var err = new Error(name);
+    err.code = code;
+    err.detail = raw;
+    throw err;
   }
 
   /* ---- lifecycle -------------------------------------------------------- */

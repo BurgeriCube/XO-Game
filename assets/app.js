@@ -321,9 +321,12 @@
       }).catch(function (e) {
         state.emailState = 'idle';
         render();
-        toast('error', e.message === 'over_email_send_rate_limit'
-          ? 'ขอรหัสถี่เกินไป รออีกสักครู่'
-          : 'ส่งรหัสไม่สำเร็จ ลองใหม่อีกครั้ง');
+        var why = {
+          over_email_send_rate_limit: 'ขอรหัสถี่เกินไป — ระบบส่งอีเมลได้จำกัดต่อชั่วโมง รอสักครู่แล้วลองใหม่',
+          email_address_invalid: 'อีเมลนี้ใช้ไม่ได้ ลองอีเมลอื่น',
+          email_address_not_authorized: 'อีเมลนี้ยังไม่ได้รับอนุญาตให้สมัคร'
+        }[e.message];
+        toast('error', why || 'ส่งรหัสไม่สำเร็จ ลองใหม่อีกครั้ง', 5000);
       });
     }
 
