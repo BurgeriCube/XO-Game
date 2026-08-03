@@ -72,7 +72,9 @@ input  { font: inherit; color: inherit; }
 
 @media (min-width: 1024px) {
   .app { align-items: stretch; }
-  body:not(.is-desktop-game) .hero {
+  /* The splash screen is the brand moment already — a hero beside it would
+     just repeat the same logo, wordmark and tagline. */
+  body:not(.is-desktop-game):not(.is-splash) .hero {
     display: flex;
     flex-direction: column;
     justify-content: center;

@@ -132,6 +132,7 @@
 
   function render() {
     document.body.classList.toggle('is-desktop-game', useDesktop());
+    document.body.classList.toggle('is-splash', state.nav === 'splash');
     var host = useDesktop() ? deskEl : stageEl;
     var entering = state.nav !== lastNav;
     lastNav = state.nav;
