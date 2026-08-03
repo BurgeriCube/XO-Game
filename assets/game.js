@@ -79,18 +79,22 @@
     return free[(Math.random() * free.length) | 0];
   }
 
-  /** Geometry of the winning stroke, in board-local pixels. */
-  function winLine(line, cell, gap) {
+  /**
+   * Geometry of the winning stroke as fractions of the board's side, so the
+   * same numbers work at any board size. The board is always square, so a
+   * fraction of the width is also a fraction of the height and the diagonal
+   * length stays correct after rotation.
+   */
+  function winLine(line) {
     if (!line) return null;
-    var step = cell + gap;
-    var cx = function (i) { return cell / 2 + (i % 3) * step; };
-    var cy = function (i) { return cell / 2 + Math.floor(i / 3) * step; };
-    var x1 = cx(line[0]), y1 = cy(line[0]);
-    var x2 = cx(line[2]), y2 = cy(line[2]);
+    var col = function (i) { return (i % 3) / 3 + 1 / 6; };
+    var row = function (i) { return Math.floor(i / 3) / 3 + 1 / 6; };
+    var x1 = col(line[0]), y1 = row(line[0]);
+    var x2 = col(line[2]), y2 = row(line[2]);
     return {
       left: (x1 + x2) / 2,
       top: (y1 + y2) / 2,
-      length: Math.hypot(x2 - x1, y2 - y1) + cell * 0.46,
+      length: Math.hypot(x2 - x1, y2 - y1) + 0.145,   // overhang past the end cells
       angle: Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI
     };
   }

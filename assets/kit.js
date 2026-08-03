@@ -128,7 +128,7 @@
               S.EMOJIS.map(function (e) { return '<button>' + e + '</button>'; }).join('') +
             '</div></div></div>' +
           '<div class="desk__center">' + S.turnBar(s) +
-            '<div class="board-wrap"><div class="board">' + S.boardCells(s, { size: 76 }) + '</div></div>' +
+            '<div class="board-wrap"><div class="board">' + S.boardCells(s) + '</div></div>' +
             '<div class="desk__hint th">เซลล์ที่ hover จะแสดง ghost mark สีจางของสัญลักษณ์คุณ</div></div>' +
           '<div class="desk__col">' + bar('opp') +
             '<div class="desk__panel" style="flex:1"><h3 class="th">ประวัติการเดิน</h3><div class="movelog">' +

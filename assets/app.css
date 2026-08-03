@@ -28,35 +28,102 @@ input  { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--x); outline-offset: 2px; }
 
 /* ==========================================================================
-   App shell — phone on a desk, or full-bleed on a real phone
+   App shell — a plain responsive page. No device frame: the content column
+   is simply capped and centred, and the game board re-flows at wide sizes.
    ========================================================================== */
 
 .app {
   min-height: 100dvh;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 24px;
   background:
     radial-gradient(900px 600px at 15% -10%, rgba(45, 226, 240, .06), transparent 60%),
     radial-gradient(800px 600px at 110% 110%, rgba(255, 122, 89, .05), transparent 60%),
     var(--bg-deep);
 }
 
-.device {
-  padding: 11px;
-  border-radius: 52px;
-  background: linear-gradient(160deg, #232B42, #0C111C);
-  box-shadow: var(--elev-phone);
-  flex: none;
+/* The live app's screen container. Fluid at every width. */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-[data-theme="light"] .device { background: linear-gradient(160deg, #D7DCE8, #F4F5F8); }
+/* Above the column width, separate the column from the page ground. */
+@media (min-width: 560px) {
+  .stage {
+    box-shadow: 0 0 0 1px var(--border);
+    background: linear-gradient(180deg, var(--bg), var(--bg-deep) 140%);
+  }
+}
 
-.device__inner {
-  border-radius: 42px;
+/* Wide screens put a brand panel beside the column so the page reads as an
+   app rather than a stretched phone. Hidden below 1024px and on the desktop
+   board, which uses the full width itself. */
+.hero { display: none; }
+
+@media (min-width: 1024px) {
+  .app { align-items: stretch; }
+  body:not(.is-desktop-game) .hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 0 1 520px;
+    padding: 48px clamp(40px, 5vw, 80px);
+    gap: 8px;
+  }
+  .stage { box-shadow: 0 0 0 1px var(--border); }
+}
+
+.hero .logo-grid { margin-bottom: 30px; }
+.hero__title { margin: 0; font: 700 46px/1 var(--font-ui); letter-spacing: -.03em; }
+.hero__title em { font-style: normal; color: var(--x); }
+.hero__tagline { margin: 16px 0 0; font: 400 16px/1.6 var(--font-th); color: var(--text-dim); }
+.hero__points {
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hero__points li {
+  font: 400 14px/1.5 var(--font-th);
+  color: var(--text-muted);
+  padding-left: 22px;
+  position: relative;
+}
+.hero__points li::before {
+  content: "";
+  position: absolute;
+  left: 0; top: .55em;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--x);
+  opacity: .55;
+}
+
+/* ==========================================================================
+   Phone frame — fixed 390×844 spec container, used by the UI kit gallery only
+   ========================================================================== */
+
+.phone {
+  width: 390px;
+  height: 844px;
+  position: relative;
   overflow: hidden;
   background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
 }
 
 .theme-toggle {
@@ -77,35 +144,6 @@ input  { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .theme-toggle:hover { color: var(--x); border-color: var(--x); }
-
-body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
-
-/* On an actual phone the frame disappears and the screen fills the viewport. */
-@media (max-width: 760px) {
-  .app { padding: 0; align-items: stretch; }
-  .device { padding: 0; border-radius: 0; box-shadow: none; width: 100%; }
-  .device__inner { border-radius: 0; height: 100dvh; }
-  .theme-toggle { top: auto; bottom: 12px; right: 12px; opacity: .5; }
-}
-
-/* ==========================================================================
-   Phone frame
-   ========================================================================== */
-
-.phone {
-  width: 390px;
-  height: 844px;
-  position: relative;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  display: flex;
-  flex-direction: column;
-}
-
-@media (max-width: 760px) {
-  .phone { width: 100%; height: 100dvh; }
-}
 
 .statusbar {
   height: 44px;
@@ -130,11 +168,16 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
   display: flex;
   flex-direction: column;
   min-height: 0;
-  animation: xoFadeIn .18s var(--ease-out) both;
 }
+/* Only on navigation — a re-render caused by a move must not re-fade the board. */
+.is-entering .screen { animation: xoFadeIn .18s var(--ease-out) both; }
 .screen--pad   { padding: 8px 24px 24px; }
 .screen--pad20 { padding: 8px 20px 20px; }
 .screen--center { align-items: center; justify-content: center; text-align: center; padding: 0 28px; }
+
+/* Without the simulated status bar the screens own their top inset. */
+.stage .screen { padding-top: 22px; }
+.stage .screen--center { padding-top: 0; }
 
 /* ==========================================================================
    Buttons — § 06 component sheet
@@ -678,6 +721,11 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 
 .game { padding: 4px 18px 16px; position: relative; }
 
+/* Equal auto margins centre the board in whatever height is left over, and
+   push the player bar + action row to the bottom edge. Works on a short
+   landscape phone and a tall tablet without a single breakpoint. */
+.game > .board-wrap { margin-block: auto; }
+
 .playerbar {
   border-radius: var(--r-cell);
   padding: 12px 14px;
@@ -711,18 +759,30 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 .turnbar__clock { font: 500 15px/1 var(--font-mono); color: var(--text-dim); }
 .turnbar__clock.is-low { color: var(--lose); }
 
-.board-wrap { position: relative; width: 318px; height: 318px; margin: 0 auto; transition: filter .3s; }
+/* Fluid square board. Gaps, corner radii, marks and the winning stroke are all
+   percentages of the board's own side, so one rule covers a 284px board on a
+   small phone and the 532px board on the desktop layout — and it keeps working
+   inside the UI kit's fixed 390px frames, where viewport units would lie. */
+.board-wrap {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  transition: filter .3s;
+}
 .board-wrap.is-blurred { filter: blur(3px); }
 .board {
   display: grid;
-  grid-template-columns: repeat(3, 100px);
-  grid-template-rows: repeat(3, 100px);
-  gap: 9px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2.8%;
+  width: 100%;
+  height: 100%;
 }
 .cell {
   border: 0;
   padding: 0;
-  border-radius: var(--r-cell);
+  border-radius: 19%;
   display: flex; align-items: center; justify-content: center;
   background: var(--surface-sunken);
   box-shadow: var(--ring-hair);
@@ -740,8 +800,8 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 
 .winline {
   position: absolute;
-  height: 6px;
-  border-radius: 3px;
+  height: clamp(5px, 1.8%, 9px);
+  border-radius: 999px;
   transform: translate(-50%, -50%) rotate(var(--a));
   animation: xoLine .45s var(--ease-spring) both;
   pointer-events: none;
@@ -757,9 +817,15 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 }
 
 .actionbar { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
-.emoji-row { flex: 1; display: flex; gap: 6px; }
+.actionbar > .btn { flex: none; white-space: nowrap; }
+/* Emoji buttons share whatever width is left, so a 320px phone never wraps. */
+.emoji-row { flex: 1; display: flex; gap: 6px; min-width: 0; }
 .emoji-row button {
-  width: 44px; height: 44px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 44px;
+  aspect-ratio: 1;
+  height: auto;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -939,28 +1005,23 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 
 .desk { display: none; }
 
-@media (min-width: 1180px) and (min-height: 700px) {
-  body.is-desktop-game .app { padding: 0; }
-  body.is-desktop-game .device { display: none; }
+@media (min-width: 1080px) and (min-height: 640px) {
+  body.is-desktop-game .stage { display: none; }
   body.is-desktop-game .desk { display: flex; }
 }
 
 .desk {
   position: relative;
-  width: min(1440px, 100vw);
-  height: min(900px, 100dvh);
-  border-radius: 20px;
-  overflow: hidden;
+  width: 100%;
+  min-height: 100dvh;
   background: var(--bg);
-  border: 1px solid var(--border);
   flex-direction: column;
-  box-shadow: 0 40px 90px rgba(0, 0, 0, .5);
 }
 .desk__head {
   height: 64px; flex: none;
   border-bottom: 1px solid var(--hairline);
   display: flex; align-items: center;
-  padding: 0 28px; gap: 16px;
+  padding: 0 clamp(20px, 3vw, 40px); gap: 16px;
 }
 .desk__sep { width: 1px; height: 22px; background: var(--border-strong); }
 .desk__label { font: 500 12.5px/1 var(--font-th); color: var(--text-dim); }
@@ -968,10 +1029,13 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 .desk__rules { margin-left: auto; font: 500 12.5px/1 var(--font-th); color: var(--text-dim); }
 .desk__body {
   flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr 620px 1fr;
-  gap: 32px;
-  padding: 36px 32px;
+  grid-template-columns: minmax(240px, 1fr) minmax(300px, 620px) minmax(240px, 1fr);
+  gap: clamp(20px, 2.4vw, 32px);
+  padding: clamp(24px, 4vh, 36px) clamp(20px, 2.4vw, 32px);
   align-items: stretch;
   min-height: 0;
 }
@@ -994,9 +1058,7 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
 .desk .playerbar__wins b { font: 700 40px/1 var(--font-mono); }
 .desk .playerbar__wins span { font: 400 12px/1 var(--font-th); color: var(--text-dim); }
 
-.desk .board-wrap { width: 532px; height: 532px; }
-.desk .board { grid-template-columns: repeat(3, 168px); grid-template-rows: repeat(3, 168px); gap: 14px; }
-.desk .cell { border-radius: 30px; }
+.desk .board-wrap { width: min(100%, 532px); }
 .desk .turnbar__label { font-size: 20px; }
 .desk .turnbar__clock { font-size: 19px; }
 
@@ -1014,7 +1076,7 @@ body.is-desktop-game .theme-toggle { top: auto; bottom: 18px; }
   text-transform: uppercase;
 }
 .desk .emoji-row { margin-top: 14px; gap: 9px; }
-.desk .emoji-row button { width: 52px; height: 52px; border-radius: var(--r-md); font-size: 22px; }
+.desk .emoji-row button { max-width: 52px; border-radius: var(--r-md); font-size: 22px; }
 
 .movelog { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .movelog__row {

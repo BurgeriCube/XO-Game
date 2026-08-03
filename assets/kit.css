@@ -84,11 +84,17 @@ body.kit {
 /* ---- 03 desktop --------------------------------------------------------- */
 
 .desk-preview { overflow-x: auto; padding-bottom: 8px; }
+/* The kit shows the desktop layout at its spec size, not at viewport height. */
 .desk-preview .desk {
   display: flex;
   width: 1440px;
   height: 900px;
+  min-height: 0;
   flex: none;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, .5);
 }
 
 /* ---- 04 light mode ------------------------------------------------------ */

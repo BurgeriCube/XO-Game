@@ -20,14 +20,26 @@
 <body>
 
 <main class="app">
-  <!-- Mobile 390×844 — the primary layout -->
-  <div class="device">
-    <div class="device__inner">
-      <div class="phone" role="application" aria-label="XO Arena"></div>
+  <!-- Wide screens only: fills the space beside the column instead of leaving it blank -->
+  <aside class="hero" aria-hidden="true">
+    <div class="logo-grid">
+      <i></i><i class="o">O</i><i></i>
+      <i class="x">X</i><i class="hi">X</i><i></i>
+      <i class="o">O</i><i></i><i class="x">X</i>
     </div>
-  </div>
+    <h1 class="hero__title">XO <em>ARENA</em></h1>
+    <p class="hero__tagline th">เกม XO ออนไลน์ ตัวต่อตัว<br>หาคู่แข่งได้ในไม่กี่วินาที</p>
+    <ul class="hero__points th">
+      <li>จับคู่อัตโนมัติกับผู้เล่นเรตติ้งใกล้เคียง</li>
+      <li>สร้างห้องส่วนตัว แชร์โค้ด 6 ตัวให้เพื่อน</li>
+      <li>Best of 3 · 30 วินาทีต่อตา · ปรับได้</li>
+    </ul>
+  </aside>
 
-  <!-- Desktop 1440×900 — used for the game board only (§ 03) -->
+  <!-- Single fluid column — the layout at every width below the desktop board -->
+  <div class="stage" role="application" aria-label="XO Arena"></div>
+
+  <!-- Wide screens swap the game board for the three-column layout (§ 03) -->
   <div class="desk" role="application" aria-label="XO Arena — เดสก์ท็อป"></div>
 </main>
 

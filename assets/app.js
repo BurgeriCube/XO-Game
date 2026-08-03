@@ -110,20 +110,23 @@
      Render
      ====================================================================== */
 
-  var phoneEl, deskEl;
+  var stageEl, deskEl;
 
   function useDesktop() {
     return state.nav === 'game' &&
-      window.matchMedia('(min-width:1180px) and (min-height:700px)').matches;
+      window.matchMedia('(min-width:1080px) and (min-height:640px)').matches;
   }
+
+  var lastNav = null;
 
   function render() {
     document.body.classList.toggle('is-desktop-game', useDesktop());
-    if (useDesktop()) {
-      deskEl.innerHTML = renderDesk();
-    } else {
-      phoneEl.innerHTML = S.render(state);
-    }
+    var host = useDesktop() ? deskEl : stageEl;
+    var entering = state.nav !== lastNav;
+    lastNav = state.nav;
+
+    host.classList.toggle('is-entering', entering);
+    host.innerHTML = useDesktop() ? renderDesk() : S.render(state);
     paintToasts();
     // Everything currently on the board has now been animated once.
     for (var i = 0; i < 9; i++) if (state.board[i]) state.drawn[i] = true;
@@ -189,8 +192,8 @@
         '</div>' +
         '<div class="desk__center">' + S.turnBar(state) +
           '<div class="board-wrap' + (state.winner ? ' is-blurred' : '') + '">' +
-            '<div class="board">' + S.boardCells(state, { size: 76 }) + '</div>' +
-            S.winLineHtml(state, 168, 14) +
+            '<div class="board">' + S.boardCells(state) + '</div>' +
+            S.winLineHtml(state) +
           '</div>' +
           '<div class="desk__hint th">เซลล์ที่ hover จะแสดง ghost mark สีจางของสัญลักษณ์คุณ</div>' +
         '</div>' +
@@ -712,7 +715,7 @@
      ====================================================================== */
 
   function boot() {
-    phoneEl = document.querySelector('.phone');
+    stageEl = document.querySelector('.stage');
     deskEl = document.querySelector('.desk');
 
     initTheme();

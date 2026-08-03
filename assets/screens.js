@@ -46,12 +46,15 @@
   function mark(m, opts) {
     if (!m) return '';
     opts = opts || {};
-    var size = opts.size || 48;
+    // Default to a share of the cell so the board can scale fluidly; the UI kit
+    // passes an explicit pixel size for its fixed-size demo tiles.
+    var size = opts.size == null ? '48%' : (typeof opts.size === 'number' ? opts.size + 'px' : opts.size);
     var color = m === 'X' ? 'var(--x)' : 'var(--o)';
     var glow = opts.glow ? ';filter:drop-shadow(0 0 12px ' + color + ')' : '';
     var fade = opts.ghost ? ';opacity:.22' : '';
-    var base = 'stroke:' + color + ';stroke-width:6;stroke-linecap:round;fill:none' + glow + fade;
-    var open = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 48 48" aria-hidden="true" style="' + base + '">';
+    var base = 'width:' + size + ';height:' + size +
+      ';stroke:' + color + ';stroke-width:6;stroke-linecap:round;fill:none' + glow + fade;
+    var open = '<svg viewBox="0 0 48 48" aria-hidden="true" style="' + base + '">';
 
     if (m === 'X') {
       var xOff = opts.animate ? 46 : 0;
@@ -388,7 +391,7 @@
 
   function boardCells(s, opts) {
     opts = opts || {};
-    var size = opts.size || 48;
+    var size = opts.size;
     var drawn = s.drawn || {};
     var myTurn = isMyTurn(s);
     var out = '';
@@ -413,12 +416,13 @@
     return !s.winner && !s.thinking && s.turn === (s.sym || 'X');
   }
 
-  function winLineHtml(s, cell, gap) {
+  function winLineHtml(s) {
     if (!s.line) return '';
-    var g = G.winLine(s.line, cell, gap);
+    var g = G.winLine(s.line);
     var color = s.board[s.line[0]] === 'X' ? 'var(--x)' : 'var(--o)';
-    return '<div class="winline" style="left:' + g.left + 'px;top:' + g.top + 'px;width:' + g.length +
-      'px;background:' + color + ';box-shadow:0 0 22px ' + color + ';--a:' + g.angle.toFixed(2) + 'deg"></div>';
+    return '<div class="winline" style="left:' + (g.left * 100).toFixed(3) + '%;top:' + (g.top * 100).toFixed(3) +
+      '%;width:' + (g.length * 100).toFixed(3) + '%;background:' + color +
+      ';box-shadow:0 0 22px ' + color + ';--a:' + g.angle.toFixed(2) + 'deg"></div>';
   }
 
   function playerBar(s, who) {
@@ -535,10 +539,10 @@
       turnBar(s) +
       '<div class="' + cx('board-wrap', s.winner && 'is-blurred') + '">' +
         '<div class="board">' + boardCells(s) + '</div>' +
-        winLineHtml(s, 100, 9) +
+        winLineHtml(s) +
       '</div>' +
       when(s.react, '<div class="reaction">' + esc(s.react) + '</div>') +
-      '<div style="margin-top:auto">' + playerBar(s, 'me') + '</div>' +
+      playerBar(s, 'me') +
       '<div class="actionbar">' +
         '<div class="emoji-row">' + EMOJIS.map(function (e) {
           return '<button data-act="react:' + e + '" aria-label="ส่งอิโมจิ ' + e + '">' + e + '</button>';
@@ -676,15 +680,21 @@
     stats: stats, leaderboard: leaderboard, forfeit: forfeit
   };
 
+  /**
+   * `s.chrome` draws the simulated iOS status bar and home indicator. The UI
+   * kit turns it on because its frames are device specs; the real app is a
+   * responsive web page and turns it off.
+   */
   function render(s) {
     var fn = SCREENS[s.nav] || splash;
-    return '<div class="statusbar">' +
-        '<span>' + esc(s.clock || '9:41') + '</span>' +
-        '<span class="statusbar__battery"><i></i><b></b></span>' +
-      '</div>' +
+    return when(s.chrome,
+        '<div class="statusbar">' +
+          '<span>' + esc(s.clock || '9:41') + '</span>' +
+          '<span class="statusbar__battery"><i></i><b></b></span>' +
+        '</div>') +
       fn(s) +
       '<div class="toast-host" data-toasts></div>' +
-      '<div class="homebar"><span></span></div>';
+      when(s.chrome, '<div class="homebar"><span></span></div>');
   }
 
   /* ======================================================================
@@ -724,6 +734,7 @@
       nav: id,
       variant: v,
       live: false,
+      chrome: true,
       board: board,
       drawn: drawn,
       line: line,
